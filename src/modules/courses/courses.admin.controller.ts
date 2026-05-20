@@ -1,0 +1,80 @@
+import {
+  Body,
+  Controller,
+  DefaultValuePipe,
+  Delete,
+  Get,
+  HttpStatus,
+  Param,
+  ParseIntPipe,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { SkillType } from '@prisma/client';
+import { CoursesService } from './courses.service';
+import { CreateCourseDto } from './dto/create-course.dto';
+import { UpdateCourseDto } from './dto/update-course.dto';
+import { CourseDto } from './dto/course.dto';
+import { CurrentUser } from 'src/common/decorators/current-user.decorator';
+import { Roles } from 'src/common/decorators/roles.decorator';
+import { Role } from 'src/common/constants/roles.constant';
+import {
+  ApiPaginatedResponse,
+  ApiSuccessResponse,
+} from 'src/common/decorators/api-response.decorator';
+import type { AppUser } from 'src/common/types/app-user.type';
+
+@ApiTags('admin-courses')
+@ApiBearerAuth()
+@Roles(Role.ADMIN)
+@Controller('admin/courses')
+export class CoursesAdminController {
+  constructor(private readonly coursesService: CoursesService) {}
+
+  @Get()
+  @ApiOperation({ summary: '[ADMIN] Danh sách toàn bộ course' })
+  @ApiPaginatedResponse(CourseDto)
+  findAll(
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
+    @Query('search') search?: string,
+    @Query('levelId') levelId?: string,
+    @Query('skill') skill?: SkillType,
+  ) {
+    return this.coursesService.findAll({ page, limit, search, levelId, skill });
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: '[ADMIN] Chi tiết course' })
+  @ApiSuccessResponse(CourseDto)
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
+    return this.coursesService.findById(id);
+  }
+
+  @Post()
+  @ApiOperation({ summary: '[ADMIN] Tạo course' })
+  @ApiSuccessResponse(CourseDto, { status: HttpStatus.CREATED })
+  create(@Body() dto: CreateCourseDto, @CurrentUser() user: AppUser) {
+    return this.coursesService.create(dto, user.id);
+  }
+
+  @Patch(':id')
+  @ApiOperation({ summary: '[ADMIN] Cập nhật course' })
+  @ApiSuccessResponse(CourseDto)
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateCourseDto,
+  ) {
+    return this.coursesService.update(id, dto);
+  }
+
+  @Delete(':id')
+  @ApiOperation({ summary: '[ADMIN] Soft-delete course' })
+  @ApiSuccessResponse(CourseDto)
+  remove(@Param('id', ParseUUIDPipe) id: string) {
+    return this.coursesService.remove(id);
+  }
+}

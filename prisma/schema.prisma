@@ -1,0 +1,1876 @@
+// ============================================================================
+// PRISMA SCHEMA — ENGLISH LEARNING APP
+// Modules: Auth, Content, Vocabulary (SRS), Grammar, 4 Skills, Exercise,
+//          Test/Exam, Progress, Gamification, Social,
+//          Notification, AI Tutor, Media, Admin/System
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum Role {
+  USER
+  ADMIN
+  CONTENT_EDITOR
+  MODERATOR
+}
+
+enum AuthProvider {
+  EMAIL
+  GOOGLE
+  FACEBOOK
+  APPLE
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  UNDISCLOSED
+}
+
+enum LearningGoal {
+  COMMUNICATION
+  TRAVEL
+  BUSINESS
+  TEST_PREP
+  ACADEMIC
+  HOBBY
+  CAREER
+  IMMIGRATION
+  CHILDREN
+}
+
+enum PartOfSpeech {
+  noun
+  verb
+  adjective
+  adverb
+  pronoun
+  preposition
+  conjunction
+  interjection
+  determiner
+  article
+  numeral
+  phrasal_verb
+  idiom
+  phrase
+}
+
+enum SkillType {
+  LISTENING
+  SPEAKING
+  READING
+  WRITING
+  VOCABULARY
+  GRAMMAR
+  PRONUNCIATION
+  MIXED
+}
+
+enum LessonType {
+  VIDEO
+  AUDIO
+  READING
+  VOCABULARY
+  GRAMMAR
+  EXERCISE
+  QUIZ
+  SPEAKING
+  WRITING
+  CONVERSATION
+  FLASHCARD
+}
+
+enum QuestionType {
+  MULTIPLE_CHOICE
+  MULTIPLE_SELECT
+  FILL_BLANK
+  TRUE_FALSE
+  MATCHING
+  ORDERING
+  WORD_ARRANGEMENT
+  SHORT_ANSWER
+  ESSAY
+  LISTENING_CHOICE
+  LISTENING_FILL
+  SPEAKING_REPEAT
+  SPEAKING_FREE
+  IMAGE_CHOICE
+  DRAG_DROP
+  PRONUNCIATION
+}
+
+enum ProgressStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  PASSED
+  FAILED
+}
+
+enum LearningStatus {
+  NEW
+  LEARNING
+  REVIEWING
+  MASTERED
+  SKIPPED
+}
+
+enum TestType {
+  PLACEMENT
+  TOEIC
+  IELTS
+  TOEFL
+  CAMBRIDGE
+  CUSTOM
+  PRACTICE
+  MOCK
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  GRADED
+  EXPIRED
+  ABANDONED
+}
+
+enum NotificationType {
+  SYSTEM
+  REMINDER
+  ACHIEVEMENT
+  STREAK
+  COURSE
+  COMMENT
+  PROMOTION
+  ANNOUNCEMENT
+  AI_FEEDBACK
+}
+
+enum DevicePlatform {
+  IOS
+  ANDROID
+  WEB
+}
+
+enum MediaType {
+  IMAGE
+  AUDIO
+  VIDEO
+  DOCUMENT
+  SUBTITLE
+}
+
+enum ReportTargetType {
+  COMMENT
+  REVIEW
+  POST
+  USER
+  CONTENT
+}
+
+enum ReportStatus {
+  PENDING
+  REVIEWING
+  RESOLVED
+  REJECTED
+}
+
+enum CommentTargetType {
+  LESSON
+  COURSE
+  POST
+  VOCABULARY
+  GRAMMAR
+  WRITING_SUBMISSION
+}
+
+enum ReactionType {
+  LIKE
+  LOVE
+  HAHA
+  WOW
+  SAD
+  ANGRY
+}
+
+enum AIRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+enum AIConversationType {
+  TUTOR
+  ROLEPLAY
+  TRANSLATION
+  GRAMMAR_CHECK
+  PRONUNCIATION_COACH
+  WRITING_REVIEW
+}
+
+enum XPSource {
+  LESSON_COMPLETE
+  EXERCISE_COMPLETE
+  TEST_COMPLETE
+  DAILY_GOAL
+  STREAK_BONUS
+  ACHIEVEMENT
+  REFERRAL
+  ADMIN_ADJUST
+  PURCHASE
+  REVIEW_VOCAB
+}
+
+enum AchievementCategory {
+  STREAK
+  XP
+  VOCABULARY
+  LESSON
+  COURSE
+  TEST
+  SOCIAL
+  SPECIAL
+}
+
+enum AccentType {
+  US
+  UK
+  AU
+  CA
+  IN
+  MIX
+}
+
+// ============================================================================
+// USER & AUTH
+// ============================================================================
+
+model User {
+  id              String       @id @default(uuid())
+  email           String       @unique
+  passwordHash    String?      // null cho user OAuth khi reactivate
+  displayName     String?
+  username        String?      @unique
+  avatarUrl       String?
+  bio             String?
+  phoneNumber     String?
+  dateOfBirth     DateTime?
+  gender          Gender?
+  nativeLanguage  String?      @default("vi")
+  timezone        String?      @default("Asia/Ho_Chi_Minh")
+  country         String?
+  role            Role         @default(USER)
+  provider        AuthProvider @default(EMAIL)
+  isEmailVerified Boolean      @default(false)
+  isActive        Boolean      @default(true)
+  isBanned        Boolean      @default(false)
+  bannedUntil     DateTime?
+  banReason       String?
+  lastLoginAt     DateTime?
+  lastSeenAt      DateTime?
+
+  // Learning preferences
+  learningGoal      LearningGoal?
+  dailyGoalMinutes  Int           @default(15)
+  preferredAccent   AccentType    @default(US)
+  notificationToken String?
+
+  // Referral
+  referralCode String? @unique
+  referredById String?
+  referredBy   User?   @relation("UserReferral", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals    User[]  @relation("UserReferral")
+
+  // OTP
+  otpCode      String?
+  otpExpiresAt DateTime?
+  otpAttempts  Int       @default(0)
+  otpSentAt    DateTime?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  isDeleted Boolean   @default(false)
+
+  // CEFR Level
+  levelId String?
+  level   Level?  @relation(fields: [levelId], references: [id], onDelete: Restrict)
+
+  // Relations
+  refreshTokens        RefreshToken[]
+  auditLogs            AuditLog[]
+  userVocabularies     UserVocabulary[]
+  flashcardDecks       FlashcardDeck[]
+  userGrammarProgress  UserGrammarProgress[]
+  enrollments          CourseEnrollment[]
+  lessonProgress       LessonProgress[]
+  exerciseAttempts     ExerciseAttempt[]
+  userAnswers          UserAnswer[]
+  testAttempts         TestAttempt[]
+  speakingAttempts     SpeakingAttempt[]
+  writingSubmissions   WritingSubmission[]
+  writingFeedbacks     WritingFeedback[]    @relation("FeedbackBy")
+  userStats            UserStats?
+  xpTransactions       XPTransaction[]
+  userAchievements     UserAchievement[]
+  streakLogs           StreakLog[]
+  studySessions        StudySession[]
+  reviews              Review[]
+  comments             Comment[]
+  reactions            Reaction[]
+  notifications        Notification[]
+  notificationSetting  NotificationSetting?
+  deviceTokens         DeviceToken[]
+  aiConversations      AIConversation[]
+  aiUsages             AIUsage[]
+  reports              Report[]             @relation("Reporter")
+  reportsAgainst       Report[]             @relation("ReportedUser")
+  feedbacks            Feedback[]
+  mediaUploads         Media[]
+  posts                Post[]
+  follows              Follow[]             @relation("Follower")
+  followedBy           Follow[]             @relation("Following")
+
+  @@index([email])
+  @@index([username])
+  @@index([levelId])
+  @@index([referredById])
+  @@index([role])
+  @@index([isActive, isDeleted])
+  @@index([lastSeenAt])
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  tokenHash String   @unique // sha256 của refresh token plain
+  userAgent String?
+  ipAddress String?
+  expiresAt DateTime
+  revokedAt DateTime? // set khi rotate hoặc logout
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ============================================================================
+// LEVEL & TOPIC (existing — kept as-is, with relations extended)
+// ============================================================================
+
+model Level {
+  id          String  @id @default(uuid())
+  cefrLevel   String  @unique
+  name        String
+  description String?
+
+  toeicScoreMin Int?
+  toeicScoreMax Int?
+  ieltsMin      Float?
+  ieltsMax      Float?
+
+  order     Int       @unique
+  status    Boolean   @default(true)
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  users        User[]
+  auditLogs    AuditLog[]
+  courses      Course[]
+  grammarLessons GrammarLesson[]
+  readingPassages ReadingPassage[]
+  listeningTracks ListeningTrack[]
+  tests        Test[]
+
+  @@index([cefrLevel])
+  @@index([status])
+  @@index([order])
+}
+
+model Topic {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  imageUrl    String    @default("")
+  slug        String    @unique
+  description String?
+  order       Int       @default(0)
+  status      Boolean   @default(true)
+  deletedAt   DateTime?
+  isDeleted   Boolean   @default(false)
+  createdBy   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  vocabularies    Vocabulary[]
+  courses         CourseTopic[]
+  grammarLessons  GrammarLesson[]
+  readingPassages ReadingPassage[]
+  listeningTracks ListeningTrack[]
+
+  @@index([status])
+  @@index([slug])
+  @@index([order])
+}
+
+// ============================================================================
+// VOCABULARY (existing) + SRS
+// ============================================================================
+
+model Vocabulary {
+  id          String    @id @default(uuid())
+  word        String
+  translation String?
+  phonetic    String?
+  imageUrl    String?
+  audioUrlUs  String?
+  audioUrlUk  String?
+  audioUrlAu  String?
+  cefrLevel   String?   // A1..C2 — denormalize cho query nhanh
+  status      Boolean   @default(true)
+  deletedAt   DateTime?
+  isDeleted   Boolean   @default(false)
+  createdBy   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  topicId String
+  topic   Topic  @relation(fields: [topicId], references: [id], onDelete: Restrict)
+
+  meanings         Meaning[]
+  userVocabularies UserVocabulary[]
+  flashcardCards   FlashcardCard[]
+
+  @@unique([topicId, word])
+  @@index([topicId])
+  @@index([word])
+  @@index([cefrLevel])
+  @@index([status, isDeleted])
+}
+
+model Meaning {
+  id           String       @id @default(uuid())
+  vocabularyId String
+  partOfSpeech PartOfSpeech
+  synonyms     String[]     @default([])
+  antonyms     String[]     @default([])
+  order        Int          @default(0)
+
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  vocabulary  Vocabulary   @relation(fields: [vocabularyId], references: [id], onDelete: Cascade)
+  definitions Definition[]
+
+  @@index([vocabularyId])
+  @@index([partOfSpeech])
+}
+
+model Definition {
+  id String @id @default(uuid())
+
+  definition         String
+  translation        String?
+  example            String?
+  exampleTranslation String?
+  exampleAudioUrl    String?
+  order              Int       @default(0)
+  isDeleted          Boolean   @default(false)
+  deletedAt          DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  meaningId String
+  meaning   Meaning @relation(fields: [meaningId], references: [id], onDelete: Cascade)
+
+  @@index([meaningId])
+}
+
+// SRS — Spaced Repetition System cho từ vựng người dùng đã học
+model UserVocabulary {
+  id           String         @id @default(uuid())
+  userId       String
+  vocabularyId String
+  status       LearningStatus @default(NEW)
+
+  // Thông số SRS (theo thuật toán SM-2 hoặc Anki)
+  easeFactor      Float    @default(2.5)
+  interval        Int      @default(0) // số ngày
+  repetitions     Int      @default(0)
+  lapses          Int      @default(0)
+  lastReviewedAt  DateTime?
+  nextReviewAt    DateTime?
+  masteredAt      DateTime?
+
+  correctCount Int @default(0)
+  wrongCount   Int @default(0)
+
+  isFavorite Boolean   @default(false)
+  note       String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vocabulary Vocabulary @relation(fields: [vocabularyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, vocabularyId])
+  @@index([userId, status])
+  @@index([userId, nextReviewAt])
+  @@index([vocabularyId])
+}
+
+model FlashcardDeck {
+  id          String  @id @default(uuid())
+  name        String
+  description String?
+  imageUrl    String?
+  isPublic    Boolean @default(false)
+  isOfficial  Boolean @default(false) // do admin tạo
+  cardsCount  Int     @default(0)
+
+  userId String? // null nếu là deck official từ admin
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  status    Boolean   @default(true)
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  cards FlashcardCard[]
+
+  @@index([userId])
+  @@index([isPublic, isOfficial])
+  @@index([status, isDeleted])
+}
+
+model FlashcardCard {
+  id           String  @id @default(uuid())
+  deckId       String
+  vocabularyId String?
+  // Hoặc custom card (không gắn vocab) — front/back tự nhập
+  frontText    String?
+  backText     String?
+  frontAudio   String?
+  backAudio    String?
+  frontImage   String?
+  order        Int     @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  deck       FlashcardDeck @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  vocabulary Vocabulary?   @relation(fields: [vocabularyId], references: [id], onDelete: SetNull)
+
+  @@index([deckId])
+  @@index([vocabularyId])
+}
+
+// ============================================================================
+// COURSE — UNIT — LESSON
+// ============================================================================
+
+model Course {
+  id            String     @id @default(uuid())
+  title         String
+  slug          String     @unique
+  subtitle      String?
+  description   String?
+  thumbnailUrl  String?
+  coverImageUrl String?
+  previewVideo  String?
+  skill         SkillType  @default(MIXED)
+
+  durationMinutes Int     @default(0)
+  totalUnits      Int     @default(0)
+  totalLessons    Int     @default(0)
+  difficulty      Int     @default(1) // 1-5
+  order           Int     @default(0)
+  rating          Float   @default(0)
+  reviewCount     Int     @default(0)
+  enrollmentCount Int     @default(0)
+
+  isPublished Boolean   @default(false)
+  publishedAt DateTime?
+  isFeatured  Boolean   @default(false)
+
+  levelId String?
+  level   Level?  @relation(fields: [levelId], references: [id], onDelete: SetNull)
+
+  status    Boolean   @default(true)
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  topics      CourseTopic[]
+  units       Unit[]
+  enrollments CourseEnrollment[]
+  reviews     Review[]
+
+  @@index([slug])
+  @@index([levelId])
+  @@index([skill])
+  @@index([isPublished, status, isDeleted])
+  @@index([isFeatured])
+  @@index([order])
+  @@index([createdAt])
+}
+
+model CourseTopic {
+  courseId  String
+  topicId   String
+  createdAt DateTime @default(now())
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  topic  Topic  @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@id([courseId, topicId])
+  @@index([topicId])
+}
+
+model Unit {
+  id          String  @id @default(uuid())
+  courseId    String
+  title       String
+  description String?
+  imageUrl    String?
+  order       Int     @default(0)
+  isLocked    Boolean @default(false)
+
+  status    Boolean   @default(true)
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  course  Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons Lesson[]
+
+  @@unique([courseId, order])
+  @@index([courseId])
+  @@index([status, isDeleted])
+}
+
+model Lesson {
+  id           String     @id @default(uuid())
+  unitId       String
+  title        String
+  slug         String
+  description  String?
+  type         LessonType
+  skill        SkillType  @default(MIXED)
+  thumbnailUrl String?
+  videoUrl     String?
+  audioUrl     String?
+  subtitleUrl  String?
+  content      String?    @db.Text // markdown / rich text
+  duration     Int        @default(0) // seconds
+  xpReward     Int        @default(10)
+  coinReward   Int        @default(0)
+  order        Int        @default(0)
+  isPreview    Boolean    @default(false)
+  isLocked     Boolean    @default(false)
+  passingScore Int        @default(70)
+
+  status    Boolean   @default(true)
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  unit             Unit               @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  exercises        Exercise[]
+  lessonProgress   LessonProgress[]
+  lessonResources  LessonResource[]
+  comments         Comment[]          @relation("LessonComments")
+
+  @@unique([unitId, order])
+  @@unique([unitId, slug])
+  @@index([unitId])
+  @@index([type])
+  @@index([skill])
+  @@index([status, isDeleted])
+}
+
+model LessonResource {
+  id        String    @id @default(uuid())
+  lessonId  String
+  title     String
+  url       String
+  type      MediaType
+  size      Int? // bytes
+  order     Int       @default(0)
+  createdAt DateTime  @default(now())
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([lessonId])
+}
+
+model CourseEnrollment {
+  id         String         @id @default(uuid())
+  userId     String
+  courseId   String
+  status     ProgressStatus @default(NOT_STARTED)
+  progress   Float          @default(0) // 0-100
+  enrolledAt DateTime       @default(now())
+  startedAt  DateTime?
+  completedAt DateTime?
+  expiresAt  DateTime?
+  lastAccessedAt DateTime?
+  certificateUrl String?
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@index([userId, status])
+  @@index([courseId])
+  @@index([enrolledAt])
+}
+
+model LessonProgress {
+  id          String         @id @default(uuid())
+  userId      String
+  lessonId    String
+  status      ProgressStatus @default(NOT_STARTED)
+  score       Int?
+  bestScore   Int?
+  attempts    Int            @default(0)
+  timeSpent   Int            @default(0) // seconds
+  lastPosition Int           @default(0) // cho video lesson
+  startedAt   DateTime?
+  completedAt DateTime?
+  updatedAt   DateTime       @updatedAt
+  createdAt   DateTime       @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([userId, status])
+  @@index([lessonId])
+  @@index([completedAt])
+}
+
+// ============================================================================
+// GRAMMAR
+// ============================================================================
+
+model GrammarCategory {
+  id          String  @id @default(uuid())
+  name        String  @unique
+  slug        String  @unique
+  description String?
+  iconUrl     String?
+  order       Int     @default(0)
+
+  status    Boolean   @default(true)
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  lessons GrammarLesson[]
+
+  @@index([status])
+  @@index([order])
+}
+
+model GrammarLesson {
+  id          String  @id @default(uuid())
+  categoryId  String
+  title       String
+  slug        String  @unique
+  summary     String?
+  content     String  @db.Text // markdown
+  formula     String? // VD: S + V(s/es) + O
+  examples    Json?   // [{ en, vi, audio }]
+  imageUrl    String?
+  videoUrl    String?
+  order       Int     @default(0)
+  xpReward    Int     @default(20)
+
+  levelId String?
+  level   Level?  @relation(fields: [levelId], references: [id], onDelete: SetNull)
+
+  topicId String?
+  topic   Topic?  @relation(fields: [topicId], references: [id], onDelete: SetNull)
+
+  status    Boolean   @default(true)
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  category GrammarCategory       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  progress UserGrammarProgress[]
+  exercises Exercise[]
+
+  @@index([categoryId])
+  @@index([levelId])
+  @@index([topicId])
+  @@index([status, isDeleted])
+  @@index([order])
+}
+
+model UserGrammarProgress {
+  id        String         @id @default(uuid())
+  userId    String
+  lessonId  String
+  status    ProgressStatus @default(NOT_STARTED)
+  score     Int?
+  bestScore Int?
+  attempts  Int            @default(0)
+  completedAt DateTime?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson GrammarLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([userId, status])
+  @@index([lessonId])
+}
+
+// ============================================================================
+// 4 SKILLS — READING / LISTENING / SPEAKING / WRITING
+// ============================================================================
+
+model ReadingPassage {
+  id          String  @id @default(uuid())
+  title       String
+  content     String  @db.Text
+  translation String? @db.Text
+  audioUrl    String? // đọc kèm
+  imageUrl    String?
+  source      String?
+  wordCount   Int     @default(0)
+  readingTime Int     @default(0) // phút ước tính
+
+  levelId String?
+  level   Level?  @relation(fields: [levelId], references: [id], onDelete: SetNull)
+
+  topicId String?
+  topic   Topic?  @relation(fields: [topicId], references: [id], onDelete: SetNull)
+
+  status    Boolean   @default(true)
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  exercises Exercise[]
+
+  @@index([levelId])
+  @@index([topicId])
+  @@index([status, isDeleted])
+}
+
+model ListeningTrack {
+  id           String     @id @default(uuid())
+  title        String
+  audioUrl     String
+  transcript   String?    @db.Text
+  translation  String?    @db.Text
+  subtitleUrl  String?
+  imageUrl     String?
+  duration     Int        @default(0)
+  accent       AccentType @default(US)
+  speakerCount Int        @default(1)
+
+  levelId String?
+  level   Level?  @relation(fields: [levelId], references: [id], onDelete: SetNull)
+
+  topicId String?
+  topic   Topic?  @relation(fields: [topicId], references: [id], onDelete: SetNull)
+
+  status    Boolean   @default(true)
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  exercises Exercise[]
+
+  @@index([levelId])
+  @@index([topicId])
+  @@index([accent])
+  @@index([status, isDeleted])
+}
+
+model SpeakingPrompt {
+  id             String  @id @default(uuid())
+  title          String
+  promptText     String  @db.Text
+  translation    String?
+  sampleAudioUrl String?
+  imageUrl       String?
+  context        String? // tình huống: phỏng vấn, đi cafe...
+  difficulty     Int     @default(1)
+  maxDuration    Int     @default(60) // seconds
+  minDuration    Int     @default(5)
+
+  status    Boolean   @default(true)
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  attempts SpeakingAttempt[]
+
+  @@index([status, isDeleted])
+  @@index([difficulty])
+}
+
+model SpeakingAttempt {
+  id            String   @id @default(uuid())
+  userId        String
+  promptId      String
+  audioUrl      String
+  transcript    String?  @db.Text // STT output
+  duration      Int      @default(0)
+  pronunciationScore Float?
+  fluencyScore  Float?
+  accuracyScore Float?
+  overallScore  Float?
+  feedback      String?  @db.Text
+  aiAnalysis    Json?
+  createdAt     DateTime @default(now())
+
+  user   User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  prompt SpeakingPrompt @relation(fields: [promptId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([promptId])
+}
+
+model WritingPrompt {
+  id          String  @id @default(uuid())
+  title       String
+  promptText  String  @db.Text
+  translation String?
+  sampleAnswer String? @db.Text
+  type        String? // essay, email, letter, report...
+  minWords    Int     @default(50)
+  maxWords    Int     @default(500)
+  timeLimit   Int?    // minutes
+  difficulty  Int     @default(1)
+
+  status    Boolean   @default(true)
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  submissions WritingSubmission[]
+
+  @@index([status, isDeleted])
+  @@index([type])
+  @@index([difficulty])
+}
+
+model WritingSubmission {
+  id        String  @id @default(uuid())
+  userId    String
+  promptId  String
+  content   String  @db.Text
+  wordCount Int     @default(0)
+  timeSpent Int     @default(0) // seconds
+  isDraft   Boolean @default(false)
+  score     Float?
+
+  submittedAt DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  prompt    WritingPrompt     @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  feedbacks WritingFeedback[]
+
+  @@index([userId, submittedAt])
+  @@index([promptId])
+  @@index([isDraft])
+}
+
+model WritingFeedback {
+  id           String  @id @default(uuid())
+  submissionId String
+  reviewerId   String? // null = AI
+  isAI         Boolean @default(true)
+
+  taskAchievement     Float?
+  coherenceCohesion   Float?
+  lexicalResource     Float?
+  grammarAccuracy     Float?
+  overallScore        Float?
+
+  comment       String  @db.Text
+  corrections   Json?   // array of { original, suggestion, reason, position }
+  suggestions   String? @db.Text
+  createdAt     DateTime @default(now())
+
+  submission WritingSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  reviewer   User?             @relation("FeedbackBy", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@index([submissionId])
+  @@index([reviewerId])
+}
+
+// ============================================================================
+// EXERCISE & QUESTION (Generic)
+// ============================================================================
+
+model Exercise {
+  id           String  @id @default(uuid())
+  title        String
+  description  String?
+  instructions String?
+  skill        SkillType  @default(MIXED)
+  timeLimit    Int? // seconds
+  passingScore Int     @default(70)
+  xpReward     Int     @default(15)
+  shuffleQuestions Boolean @default(false)
+  order        Int     @default(0)
+
+  // Liên kết với 1 trong các nguồn content (nullable, polymorphic-style)
+  lessonId         String?
+  lesson           Lesson?         @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  grammarLessonId  String?
+  grammarLesson    GrammarLesson?  @relation(fields: [grammarLessonId], references: [id], onDelete: Cascade)
+  readingPassageId String?
+  readingPassage   ReadingPassage? @relation(fields: [readingPassageId], references: [id], onDelete: Cascade)
+  listeningTrackId String?
+  listeningTrack   ListeningTrack? @relation(fields: [listeningTrackId], references: [id], onDelete: Cascade)
+
+  status    Boolean   @default(true)
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  questions Question[]
+  attempts  ExerciseAttempt[]
+
+  @@index([lessonId])
+  @@index([grammarLessonId])
+  @@index([readingPassageId])
+  @@index([listeningTrackId])
+  @@index([skill])
+  @@index([status, isDeleted])
+}
+
+model Question {
+  id            String       @id @default(uuid())
+  exerciseId    String?
+  testSectionId String?
+  type          QuestionType
+  content       String       @db.Text
+  translation   String?
+  explanation   String?      @db.Text
+  imageUrl      String?
+  audioUrl      String?
+  videoUrl      String?
+  hint          String?
+  points        Int          @default(1)
+  difficulty    Int          @default(1)
+  order         Int          @default(0)
+  correctAnswer String?      @db.Text // dùng cho fill_blank, short_answer
+  metadata      Json?        // dữ liệu thêm tùy type (vd: matching pairs)
+
+  status    Boolean   @default(true)
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  exercise    Exercise?    @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  testSection TestSection? @relation(fields: [testSectionId], references: [id], onDelete: Cascade)
+  options     QuestionOption[]
+  userAnswers UserAnswer[]
+
+  @@index([exerciseId])
+  @@index([testSectionId])
+  @@index([type])
+  @@index([difficulty])
+  @@index([status, isDeleted])
+}
+
+model QuestionOption {
+  id          String  @id @default(uuid())
+  questionId  String
+  content     String
+  imageUrl    String?
+  audioUrl    String?
+  isCorrect   Boolean @default(false)
+  order       Int     @default(0)
+  explanation String?
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+}
+
+model ExerciseAttempt {
+  id           String        @id @default(uuid())
+  userId       String
+  exerciseId   String
+  status       AttemptStatus @default(IN_PROGRESS)
+  score        Float?
+  maxScore     Float?
+  correctCount Int           @default(0)
+  totalCount   Int           @default(0)
+  timeSpent    Int           @default(0) // seconds
+  isPassed     Boolean       @default(false)
+  startedAt    DateTime      @default(now())
+  submittedAt  DateTime?
+
+  user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercise Exercise     @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  answers  UserAnswer[]
+
+  @@index([userId, exerciseId])
+  @@index([exerciseId])
+  @@index([status])
+  @@index([submittedAt])
+}
+
+model UserAnswer {
+  id                String   @id @default(uuid())
+  userId            String
+  questionId        String
+  exerciseAttemptId String?
+  testAttemptId     String?
+  selectedOptionIds String[] @default([])
+  answerText        String?  @db.Text
+  audioAnswerUrl    String? // cho speaking
+  isCorrect         Boolean  @default(false)
+  pointsEarned      Float    @default(0)
+  timeSpent         Int      @default(0)
+  createdAt         DateTime @default(now())
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question        Question         @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  exerciseAttempt ExerciseAttempt? @relation(fields: [exerciseAttemptId], references: [id], onDelete: Cascade)
+  testAttempt     TestAttempt?     @relation(fields: [testAttemptId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([questionId])
+  @@index([exerciseAttemptId])
+  @@index([testAttemptId])
+  @@index([createdAt])
+}
+
+// ============================================================================
+// TEST / EXAM (TOEIC, IELTS, Placement...)
+// ============================================================================
+
+model Test {
+  id              String   @id @default(uuid())
+  title           String
+  slug            String   @unique
+  description     String?
+  thumbnailUrl    String?
+  type            TestType
+  durationMinutes Int      @default(60)
+  totalQuestions  Int      @default(0)
+  totalScore      Int      @default(100)
+  passingScore    Int      @default(60)
+  isFree          Boolean  @default(true)
+  isPublished     Boolean  @default(false)
+  publishedAt     DateTime?
+  attemptLimit    Int? // null = unlimited
+
+  levelId String?
+  level   Level?  @relation(fields: [levelId], references: [id], onDelete: SetNull)
+
+  status    Boolean   @default(true)
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  sections TestSection[]
+  attempts TestAttempt[]
+
+  @@index([slug])
+  @@index([type])
+  @@index([levelId])
+  @@index([isPublished, status, isDeleted])
+}
+
+model TestSection {
+  id              String    @id @default(uuid())
+  testId          String
+  name            String // Part 1, Part 2, Listening, Reading...
+  description     String?
+  skill           SkillType
+  durationMinutes Int       @default(0)
+  totalQuestions  Int       @default(0)
+  totalScore      Int       @default(0)
+  order           Int       @default(0)
+  instructions    String?   @db.Text
+
+  test      Test          @relation(fields: [testId], references: [id], onDelete: Cascade)
+  questions Question[]
+  results   TestSectionResult[]
+
+  @@unique([testId, order])
+  @@index([testId])
+  @@index([skill])
+}
+
+model TestAttempt {
+  id           String        @id @default(uuid())
+  userId       String
+  testId       String
+  status       AttemptStatus @default(IN_PROGRESS)
+  score        Float?
+  maxScore     Float?
+  correctCount Int           @default(0)
+  totalCount   Int           @default(0)
+  timeSpent    Int           @default(0)
+  isPassed     Boolean       @default(false)
+
+  // Score theo chuẩn (TOEIC 990, IELTS 9.0...)
+  scaledScore  Float?
+  levelResult  String? // CEFR result cho placement
+
+  startedAt    DateTime  @default(now())
+  submittedAt  DateTime?
+  expiresAt    DateTime?
+
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  test           Test                @relation(fields: [testId], references: [id], onDelete: Cascade)
+  answers        UserAnswer[]
+  sectionResults TestSectionResult[]
+
+  @@index([userId, testId])
+  @@index([testId])
+  @@index([status])
+  @@index([submittedAt])
+}
+
+model TestSectionResult {
+  id              String   @id @default(uuid())
+  testAttemptId   String
+  testSectionId   String
+  score           Float
+  maxScore        Float
+  correctCount    Int      @default(0)
+  totalCount      Int      @default(0)
+  timeSpent       Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  testAttempt TestAttempt @relation(fields: [testAttemptId], references: [id], onDelete: Cascade)
+  testSection TestSection @relation(fields: [testSectionId], references: [id], onDelete: Cascade)
+
+  @@unique([testAttemptId, testSectionId])
+  @@index([testSectionId])
+}
+
+// ============================================================================
+// GAMIFICATION
+// ============================================================================
+
+model UserStats {
+  id            String   @id @default(uuid())
+  userId        String   @unique
+  totalXp       Int      @default(0)
+  currentLevel  Int      @default(1) // level gamification (khác CEFR)
+  coins         Int      @default(0)
+  gems          Int      @default(0)
+  hearts        Int      @default(5) // hearts/lives
+  heartsRefillAt DateTime?
+
+  totalLessons   Int @default(0)
+  totalExercises Int @default(0)
+  totalWords     Int @default(0) // số từ đã học
+  totalMinutes   Int @default(0)
+
+  currentStreak  Int       @default(0)
+  longestStreak  Int       @default(0)
+  lastStudyDate  DateTime?
+  streakFreezes  Int       @default(0) // số "freeze" còn lại
+
+  weeklyXp  Int @default(0)
+  monthlyXp Int @default(0)
+  weekStartAt  DateTime?
+  monthStartAt DateTime?
+
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([totalXp])
+  @@index([weeklyXp])
+  @@index([monthlyXp])
+  @@index([currentStreak])
+}
+
+model XPTransaction {
+  id        String   @id @default(uuid())
+  userId    String
+  amount    Int
+  source    XPSource
+  reason    String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([source])
+}
+
+model Achievement {
+  id          String              @id @default(uuid())
+  code        String              @unique
+  name        String
+  description String?
+  iconUrl     String?
+  category    AchievementCategory
+  tier        Int                 @default(1) // bronze=1, silver=2, gold=3, platinum=4
+  xpReward    Int                 @default(0)
+  coinReward  Int                 @default(0)
+  condition   Json // { type: "STREAK", value: 7 }
+  isSecret    Boolean             @default(false)
+  order       Int                 @default(0)
+
+  status    Boolean   @default(true)
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  userAchievements UserAchievement[]
+
+  @@index([category])
+  @@index([status, isDeleted])
+}
+
+model UserAchievement {
+  id            String   @id @default(uuid())
+  userId        String
+  achievementId String
+  progress      Float    @default(0) // 0-100
+  unlockedAt    DateTime?
+  isUnlocked    Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+  @@index([userId, isUnlocked])
+  @@index([achievementId])
+}
+
+model StreakLog {
+  id        String   @id @default(uuid())
+  userId    String
+  date      DateTime @db.Date
+  xpEarned  Int      @default(0)
+  minutes   Int      @default(0)
+  isFrozen  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId])
+  @@index([date])
+}
+
+model StudySession {
+  id         String    @id @default(uuid())
+  userId     String
+  startedAt  DateTime  @default(now())
+  endedAt    DateTime?
+  duration   Int       @default(0) // seconds
+  xpEarned   Int       @default(0)
+  source     String? // lesson, vocab_review, test...
+  metadata   Json?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startedAt])
+}
+
+// ============================================================================
+// SOCIAL — Review, Comment, Reaction, Post, Follow
+// ============================================================================
+
+model Review {
+  id        String   @id @default(uuid())
+  userId    String
+  courseId  String
+  rating    Int // 1-5
+  title     String?
+  content   String?  @db.Text
+  isHidden  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@index([courseId])
+  @@index([rating])
+  @@index([createdAt])
+}
+
+model Comment {
+  id         String            @id @default(uuid())
+  userId     String
+  parentId   String? // reply to comment
+  targetType CommentTargetType
+  targetId   String
+  content    String            @db.Text
+  isHidden   Boolean           @default(false)
+  isPinned   Boolean           @default(false)
+  likeCount  Int               @default(0)
+  replyCount Int               @default(0)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  isDeleted Boolean   @default(false)
+
+  user    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent  Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies Comment[] @relation("CommentReplies")
+
+  lesson Lesson? @relation("LessonComments", fields: [targetId], references: [id], onDelete: NoAction, map: "Comment_lesson_fkey")
+
+  reactions Reaction[]
+
+  @@index([userId])
+  @@index([targetType, targetId])
+  @@index([parentId])
+  @@index([createdAt])
+}
+
+model Reaction {
+  id         String            @id @default(uuid())
+  userId     String
+  targetType CommentTargetType
+  targetId   String
+  type       ReactionType      @default(LIKE)
+  createdAt  DateTime          @default(now())
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comment Comment? @relation(fields: [targetId], references: [id], onDelete: NoAction, map: "Reaction_comment_fkey")
+
+  @@unique([userId, targetType, targetId])
+  @@index([targetType, targetId])
+}
+
+model Post {
+  id           String  @id @default(uuid())
+  userId       String
+  title        String?
+  content      String  @db.Text
+  imageUrls    String[] @default([])
+  isPublished  Boolean @default(true)
+  isPinned     Boolean @default(false)
+  viewCount    Int     @default(0)
+  likeCount    Int     @default(0)
+  commentCount Int     @default(0)
+  tags         String[] @default([])
+
+  status    Boolean   @default(true)
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([isPublished, status, isDeleted])
+  @@index([createdAt])
+}
+
+model Follow {
+  id          String   @id @default(uuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("Following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followerId])
+  @@index([followingId])
+}
+
+// ============================================================================
+// NOTIFICATION
+// ============================================================================
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  type      NotificationType
+  title     String
+  body      String           @db.Text
+  imageUrl  String?
+  data      Json? // deeplink, params
+  isRead    Boolean          @default(false)
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([userId, createdAt])
+  @@index([type])
+}
+
+model NotificationSetting {
+  id     String @id @default(uuid())
+  userId String @unique
+
+  pushEnabled     Boolean @default(true)
+  emailEnabled    Boolean @default(true)
+
+  reminderEnabled    Boolean @default(true)
+  reminderTime       String? // "20:00"
+  streakAlert        Boolean @default(true)
+  achievementAlert   Boolean @default(true)
+  promotionAlert     Boolean @default(true)
+  commentAlert       Boolean @default(true)
+  systemAlert        Boolean @default(true)
+
+  quietHoursStart String? // "22:00"
+  quietHoursEnd   String? // "07:00"
+
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DeviceToken {
+  id        String         @id @default(uuid())
+  userId    String
+  token     String         @unique
+  platform  DevicePlatform
+  deviceId  String?
+  deviceName String?
+  appVersion String?
+  osVersion String?
+  isActive  Boolean        @default(true)
+  lastUsedAt DateTime      @default(now())
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([platform])
+  @@index([isActive])
+}
+
+// ============================================================================
+// AI TUTOR
+// ============================================================================
+
+model AIConversation {
+  id        String             @id @default(uuid())
+  userId    String
+  type      AIConversationType @default(TUTOR)
+  title     String?
+  context   String?            @db.Text // system prompt / character
+  scenario  String? // tình huống roleplay
+  language  String             @default("en")
+  isArchived Boolean           @default(false)
+  lastMessageAt DateTime       @default(now())
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages AIMessage[]
+
+  @@index([userId, lastMessageAt])
+  @@index([type])
+}
+
+model AIMessage {
+  id             String   @id @default(uuid())
+  conversationId String
+  role           AIRole
+  content        String   @db.Text
+  audioUrl       String? // voice message
+  imageUrl       String?
+  tokensUsed     Int?
+  model          String?
+  correction     Json? // sửa lỗi nếu là user message
+  createdAt      DateTime @default(now())
+
+  conversation AIConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+model AIUsage {
+  id              String   @id @default(uuid())
+  userId          String
+  feature         String // tutor, writing_check, speaking_eval...
+  model           String
+  inputTokens     Int      @default(0)
+  outputTokens    Int      @default(0)
+  totalTokens     Int      @default(0)
+  cost            Decimal? @db.Decimal(10, 6)
+  createdAt       DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([feature])
+}
+
+// ============================================================================
+// MEDIA & UPLOAD
+// ============================================================================
+
+model Media {
+  id           String    @id @default(uuid())
+  url          String
+  thumbnailUrl String?
+  type         MediaType
+  filename     String?
+  mimeType     String?
+  size         Int? // bytes
+  width        Int?
+  height       Int?
+  duration     Int? // seconds (audio/video)
+  storage      String? // s3, supabase, cloudinary
+  bucket       String?
+  path         String?
+  metadata     Json?
+
+  uploadedById String?
+  uploadedBy   User?   @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+  isDeleted Boolean   @default(false)
+
+  @@index([uploadedById])
+  @@index([type])
+  @@index([createdAt])
+}
+
+// ============================================================================
+// ADMIN / SYSTEM
+// ============================================================================
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  action     String
+  method     String
+  endpoint   String
+  statusCode Int?
+  ipAddress  String?
+  userAgent  String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  level   Level?  @relation(fields: [levelId], references: [id], onDelete: SetNull)
+  levelId String?
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+  @@index([endpoint])
+  @@index([statusCode])
+}
+
+model SystemSetting {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       Json
+  description String?
+  category    String? // payment, notification, ui...
+  isPublic    Boolean  @default(false) // có cho client đọc không
+  updatedBy   String?
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+
+  @@index([key])
+  @@index([category])
+}
+
+model Banner {
+  id           String    @id @default(uuid())
+  title        String
+  imageUrl     String
+  mobileImageUrl String?
+  description  String?
+  link         String? // url or deeplink
+  position     String? // home_top, popup, sidebar
+  order        Int       @default(0)
+  startAt      DateTime?
+  endAt        DateTime?
+  isActive     Boolean   @default(true)
+  clickCount   Int       @default(0)
+  viewCount    Int       @default(0)
+
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([isActive, isDeleted])
+  @@index([position])
+  @@index([startAt, endAt])
+  @@index([order])
+}
+
+model Announcement {
+  id          String    @id @default(uuid())
+  title       String
+  content     String    @db.Text
+  type        String? // info, warning, success, danger
+  audience    String? // all, premium, free
+  isPinned    Boolean   @default(false)
+  isActive    Boolean   @default(true)
+  startAt     DateTime?
+  endAt       DateTime?
+  createdBy   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([isActive])
+  @@index([startAt, endAt])
+}
+
+model Report {
+  id           String           @id @default(uuid())
+  reporterId   String
+  reportedUserId String?
+  targetType   ReportTargetType
+  targetId     String
+  reason       String
+  description  String?          @db.Text
+  status       ReportStatus     @default(PENDING)
+  resolvedById String?
+  resolvedAt   DateTime?
+  resolution   String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  reporter     User  @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedUser User? @relation("ReportedUser", fields: [reportedUserId], references: [id], onDelete: SetNull)
+
+  @@index([reporterId])
+  @@index([reportedUserId])
+  @@index([targetType, targetId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Feedback {
+  id        String   @id @default(uuid())
+  userId    String?
+  type      String? // bug, suggestion, other
+  rating    Int?
+  subject   String?
+  content   String   @db.Text
+  contact   String?
+  appVersion String?
+  platform  DevicePlatform?
+  isResolved Boolean  @default(false)
+  resolvedBy String?
+  response  String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([type])
+  @@index([isResolved])
+  @@index([createdAt])
+}
+
+model FAQ {
+  id        String   @id @default(uuid())
+  question  String
+  answer    String   @db.Text
+  category  String?
+  order     Int      @default(0)
+  viewCount Int      @default(0)
+  isActive  Boolean  @default(true)
+  isDeleted Boolean  @default(false)
+  deletedAt DateTime?
+  createdBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([category])
+  @@index([isActive, isDeleted])
+  @@index([order])
+}
+
+model AppVersion {
+  id           String         @id @default(uuid())
+  platform     DevicePlatform
+  version      String // 1.2.3
+  buildNumber  Int
+  minVersion   String? // bắt buộc update nếu thấp hơn
+  releaseNotes String?        @db.Text
+  forceUpdate  Boolean        @default(false)
+  isActive     Boolean        @default(true)
+  releasedAt   DateTime       @default(now())
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@unique([platform, version])
+  @@index([platform, isActive])
+  @@index([releasedAt])
+}

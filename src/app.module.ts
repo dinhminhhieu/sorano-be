@@ -1,0 +1,97 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD, APP_INTERCEPTOR, APP_FILTER } from '@nestjs/core';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { JwtModule } from '@nestjs/jwt';
+
+import configuration, { validationSchema } from './config/configuration';
+
+// Infrastructure modules
+import { PrismaModule } from './prisma/prisma.module';
+import { LoggerModule } from './logger/logger.module';
+import { MailModule } from './mail/mail.module';
+
+// Feature modules
+import { AuthModule } from './modules/auth/auth.module';
+import { UsersModule } from './modules/users/users.module';
+import { AuditLogsModule } from './modules/audit-logs/audit-logs.module';
+import { AdminModule } from './modules/admin/admin.module';
+import { LevelsModule } from './modules/levels/levels.module';
+import { TopicsModule } from './modules/topics/topics.module';
+import { MediaModule } from './modules/media/media.module';
+import { VocabulariesModule } from './modules/vocabularies/vocabularies.module';
+import { CoursesModule } from './modules/courses/courses.module';
+import { UnitsModule } from './modules/units/units.module';
+import { LessonsModule } from './modules/lessons/lessons.module';
+import { GrammarModule } from './modules/grammar/grammar.module';
+import { ReadingPassagesModule } from './modules/reading-passages/reading-passages.module';
+import { ListeningTracksModule } from './modules/listening-tracks/listening-tracks.module';
+import { SpeakingPromptsModule } from './modules/speaking-prompts/speaking-prompts.module';
+import { WritingPromptsModule } from './modules/writing-prompts/writing-prompts.module';
+
+// Global providers
+import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { RolesGuard } from './common/guards/roles.guard';
+import { AuditLogInterceptor } from './common/interceptors/audit-log.interceptor';
+import { ResponseInterceptor } from './common/interceptors/response.interceptor';
+import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+
+// Services needed by global guards/interceptors
+import { UsersService } from './modules/users/users.service';
+import { AuditLogsService } from './modules/audit-logs/audit-logs.service';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      load: [configuration],
+      validationSchema,
+    }),
+
+    ThrottlerModule.forRoot([
+      {
+        ttl: parseInt(process.env.THROTTLE_TTL ?? '60000'),
+        limit: parseInt(process.env.THROTTLE_LIMIT ?? '5'),
+      },
+    ]),
+
+    // JwtModule registered globally so JwtAuthGuard có thể inject ngoài AuthModule
+    JwtModule.register({ global: true }),
+
+    // Global infrastructure
+    PrismaModule,
+    LoggerModule,
+    MailModule,
+
+    // Feature modules
+    AuthModule,
+    UsersModule,
+    AuditLogsModule,
+    AdminModule,
+    LevelsModule,
+    TopicsModule,
+    MediaModule,
+    VocabulariesModule,
+    CoursesModule,
+    UnitsModule,
+    LessonsModule,
+    GrammarModule,
+    ReadingPassagesModule,
+    ListeningTracksModule,
+    SpeakingPromptsModule,
+    WritingPromptsModule,
+  ],
+  providers: [
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+    // ResponseInterceptor phải đứng TRƯỚC AuditLogInterceptor vì Nest chạy
+    // interceptor theo thứ tự khai báo: response → audit log
+    { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: AuditLogInterceptor },
+    { provide: APP_FILTER, useClass: HttpExceptionFilter },
+
+    UsersService,
+    AuditLogsService,
+  ],
+})
+export class AppModule {}
