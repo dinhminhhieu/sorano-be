@@ -16,6 +16,7 @@ import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MailService } from '../../mail/mail.service';
 import { LoggerService } from '../../logger/logger.service';
+import { RedisService } from '../../redis/redis.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
@@ -47,7 +48,16 @@ export class AuthService {
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
     private readonly appLogger: LoggerService,
+    private readonly redis: RedisService,
   ) {}
+
+  private otpKey(email: string): string {
+    return `otp:${email}`;
+  }
+
+  private otpLockKey(email: string): string {
+    return `otp:lock:${email}`;
+  }
 
   // ── REGISTER ─────────────────────────────────────────────────────────────
 
@@ -61,9 +71,6 @@ export class AuthService {
 
     const passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
     const otp = this.generateOtp();
-    const otpExpiresAt = new Date(
-      Date.now() + parseInt(process.env.OTP_TTL_SECONDS ?? '300', 10) * 1000,
-    );
 
     await this.prisma.user.create({
       data: {
@@ -73,19 +80,17 @@ export class AuthService {
         role: Role.USER as any,
         provider: AuthProvider.EMAIL,
         isEmailVerified: false,
-        otpCode: otp,
-        otpExpiresAt,
-        otpAttempts: 0,
-        otpSentAt: new Date(),
       },
     });
+
+    await this.storeOtp(dto.email, otp);
 
     try {
       await this.mail.sendOtpEmail(dto.email, otp, dto.displayName);
       this.appLogger.log(`Register: OTP sent to ${dto.email}`);
     } catch (mailErr) {
       this.appLogger.warn(
-        `Register: Failed to send OTP email to ${dto.email}. OTP stored in DB.`,
+        `Register: Failed to send OTP email to ${dto.email}. OTP stored in Redis.`,
         mailErr,
       );
     }
@@ -105,39 +110,36 @@ export class AuthService {
     if (user.isEmailVerified)
       throw new BadRequestException('Email đã được xác thực');
 
-    if (!user.otpCode || !user.otpExpiresAt) {
+    const data = await this.redis.hgetall(this.otpKey(dto.email));
+    if (!data.code) {
       throw new BadRequestException(
         'OTP đã hết hạn. Vui lòng yêu cầu gửi lại.',
       );
     }
-    if (new Date() > user.otpExpiresAt) {
-      throw new BadRequestException('OTP đã hết hạn');
-    }
-    if (user.otpAttempts >= maxAttempts) {
+
+    const attempts = parseInt(data.attempts ?? '0', 10);
+    if (attempts >= maxAttempts) {
       throw new BadRequestException(
         'Quá nhiều lần thử sai. Vui lòng yêu cầu OTP mới.',
       );
     }
 
-    if (user.otpCode !== dto.otp) {
-      await this.prisma.user.update({
-        where: { id: user.id },
-        data: { otpAttempts: { increment: 1 } },
-      });
-      const remaining = maxAttempts - (user.otpAttempts + 1);
+    if (data.code !== dto.otp) {
+      const newAttempts = await this.redis.hincrby(
+        this.otpKey(dto.email),
+        'attempts',
+        1,
+      );
+      const remaining = maxAttempts - newAttempts;
       throw new BadRequestException(
         `OTP không chính xác. Còn ${remaining} lần thử.`,
       );
     }
 
+    await this.redis.del(this.otpKey(dto.email));
     await this.prisma.user.update({
       where: { id: user.id },
-      data: {
-        isEmailVerified: true,
-        otpCode: null,
-        otpExpiresAt: null,
-        otpAttempts: 0,
-      },
+      data: { isEmailVerified: true },
     });
 
     return {
@@ -284,36 +286,15 @@ export class AuthService {
     if (user.isEmailVerified)
       throw new BadRequestException('Email đã được xác thực');
 
-    const rateLimitSeconds = parseInt(
-      process.env.OTP_RATE_LIMIT_SECONDS ?? '60',
-      10,
-    );
-    if (user.otpSentAt) {
-      const secondsSinceSent = Math.floor(
-        (Date.now() - user.otpSentAt.getTime()) / 1000,
+    const lockTtl = await this.redis.ttl(this.otpLockKey(email));
+    if (lockTtl > 0) {
+      throw new TooManyRequestsException(
+        `Vui lòng đợi ${lockTtl} giây trước khi gửi lại OTP`,
       );
-      if (secondsSinceSent < rateLimitSeconds) {
-        const waitSeconds = rateLimitSeconds - secondsSinceSent;
-        throw new TooManyRequestsException(
-          `Vui lòng đợi ${waitSeconds} giây trước khi gửi lại OTP`,
-        );
-      }
     }
 
     const otp = this.generateOtp();
-    const otpExpiresAt = new Date(
-      Date.now() + parseInt(process.env.OTP_TTL_SECONDS ?? '300', 10) * 1000,
-    );
-
-    await this.prisma.user.update({
-      where: { id: user.id },
-      data: {
-        otpCode: otp,
-        otpExpiresAt,
-        otpAttempts: 0,
-        otpSentAt: new Date(),
-      },
-    });
+    await this.storeOtp(email, otp);
 
     try {
       await this.mail.sendOtpEmail(email, otp, user.displayName ?? 'bạn');
@@ -327,6 +308,21 @@ export class AuthService {
     return { message: 'OTP mới đã được gửi' };
   }
 
+  private async storeOtp(email: string, otp: string): Promise<void> {
+    const ttlSeconds = parseInt(process.env.OTP_TTL_SECONDS ?? '300', 10);
+    const rateLimitSeconds = parseInt(
+      process.env.OTP_RATE_LIMIT_SECONDS ?? '60',
+      10,
+    );
+
+    await this.redis
+      .multi()
+      .hset(this.otpKey(email), { code: otp, attempts: '0' })
+      .expire(this.otpKey(email), ttlSeconds)
+      .set(this.otpLockKey(email), '1', 'EX', rateLimitSeconds)
+      .exec();
+  }
+
   // ── HELPERS ───────────────────────────────────────────────────────────────
 
   private async issueTokens(
@@ -337,7 +333,7 @@ export class AuthService {
     ctx: SessionContext,
   ) {
     const accessSecret = this.config.get<string>('JWT_ACCESS_SECRET')!;
-    const accessExp = this.config.get<string>('JWT_ACCESS_EXPIRES_IN') ?? '15m';
+    const accessExp = this.config.get<string>('JWT_ACCESS_EXPIRES_IN') ?? '7d';
     const refreshSecret = this.config.get<string>('JWT_REFRESH_SECRET')!;
     const refreshExp =
       this.config.get<string>('JWT_REFRESH_EXPIRES_IN') ?? '30d';
