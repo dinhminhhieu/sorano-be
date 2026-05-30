@@ -10,6 +10,7 @@ import configuration, { validationSchema } from './config/configuration';
 import { PrismaModule } from './prisma/prisma.module';
 import { LoggerModule } from './logger/logger.module';
 import { MailModule } from './mail/mail.module';
+import { RedisModule } from './redis/redis.module';
 
 // Feature modules
 import { AuthModule } from './modules/auth/auth.module';
@@ -28,6 +29,14 @@ import { ReadingPassagesModule } from './modules/reading-passages/reading-passag
 import { ListeningTracksModule } from './modules/listening-tracks/listening-tracks.module';
 import { SpeakingPromptsModule } from './modules/speaking-prompts/speaking-prompts.module';
 import { WritingPromptsModule } from './modules/writing-prompts/writing-prompts.module';
+import { ExercisesModule } from './modules/exercises/exercises.module';
+import { QuestionsModule } from './modules/questions/questions.module';
+import { TestsModule } from './modules/tests/tests.module';
+import { SystemSettingsModule } from './modules/system-settings/system-settings.module';
+import { BannersModule } from './modules/banners/banners.module';
+import { AnnouncementsModule } from './modules/announcements/announcements.module';
+import { FaqsModule } from './modules/faqs/faqs.module';
+import { AppVersionsModule } from './modules/app-versions/app-versions.module';
 
 // Global providers
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
@@ -62,6 +71,7 @@ import { AuditLogsService } from './modules/audit-logs/audit-logs.service';
     PrismaModule,
     LoggerModule,
     MailModule,
+    RedisModule,
 
     // Feature modules
     AuthModule,
@@ -80,6 +90,14 @@ import { AuditLogsService } from './modules/audit-logs/audit-logs.service';
     ListeningTracksModule,
     SpeakingPromptsModule,
     WritingPromptsModule,
+    ExercisesModule,
+    QuestionsModule,
+    TestsModule,
+    SystemSettingsModule,
+    BannersModule,
+    AnnouncementsModule,
+    FaqsModule,
+    AppVersionsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },
