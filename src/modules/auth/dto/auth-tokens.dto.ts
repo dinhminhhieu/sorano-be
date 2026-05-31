@@ -19,7 +19,9 @@ export class AuthUserDto {
 }
 
 export class AuthTokensDto {
-  @ApiProperty({ description: 'JWT access token, TTL theo JWT_ACCESS_EXPIRES_IN' })
+  @ApiProperty({
+    description: 'JWT access token, TTL theo JWT_ACCESS_EXPIRES_IN',
+  })
   accessToken: string;
 
   @ApiProperty({ description: 'JWT refresh token, dùng cho /auth/refresh' })

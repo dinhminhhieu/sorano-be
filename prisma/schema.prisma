@@ -165,6 +165,11 @@ enum DevicePlatform {
   WEB
 }
 
+enum EmailStatus {
+  SENT
+  FAILED
+}
+
 enum MediaType {
   IMAGE
   AUDIO
@@ -294,12 +299,6 @@ model User {
   referredBy   User?   @relation("UserReferral", fields: [referredById], references: [id], onDelete: SetNull)
   referrals    User[]  @relation("UserReferral")
 
-  // OTP
-  otpCode      String?
-  otpExpiresAt DateTime?
-  otpAttempts  Int       @default(0)
-  otpSentAt    DateTime?
-
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
@@ -325,6 +324,9 @@ model User {
   writingFeedbacks     WritingFeedback[]    @relation("FeedbackBy")
   userStats            UserStats?
   xpTransactions       XPTransaction[]
+  xpRedemptions        XPRedemption[]
+  coinTransactions     CoinTransaction[]
+  testUnlocks          TestUnlock[]
   userAchievements     UserAchievement[]
   streakLogs           StreakLog[]
   studySessions        StudySession[]
@@ -343,6 +345,8 @@ model User {
   posts                Post[]
   follows              Follow[]             @relation("Follower")
   followedBy           Follow[]             @relation("Following")
+  emailsReceived       EmailLog[]           @relation("EmailRecipient")
+  emailsSent           EmailLog[]           @relation("EmailSender")
 
   @@index([email])
   @@index([username])
@@ -1179,6 +1183,11 @@ model UserAnswer {
   isCorrect         Boolean  @default(false)
   pointsEarned      Float    @default(0)
   timeSpent         Int      @default(0)
+  // Lưu AI scoring (pronunciation/fluency/accuracy/STT transcript) cho
+  // SPEAKING_* + PRONUNCIATION, và cấu trúc trả lời phức tạp (matching pairs,
+  // drag-drop zone mapping...) cho MATCHING / DRAG_DROP. Convention theo
+  // QuestionType.
+  metadata          Json?
   createdAt         DateTime @default(now())
 
   user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1209,9 +1218,17 @@ model Test {
   totalScore      Int      @default(100)
   passingScore    Int      @default(60)
   isFree          Boolean  @default(true)
+  unlockCost      Int? // số coin để mở; bỏ qua nếu isFree=true hoặc null
   isPublished     Boolean  @default(false)
   publishedAt     DateTime?
   attemptLimit    Int? // null = unlimited
+  shuffleQuestions Boolean @default(false)
+  // Lưu rule convert raw score → scaled score / band (TOEIC 10-990, IELTS 0-9.0...).
+  // Service đọc để tính scaledScore khi user nộp bài. Format tùy test type, vd:
+  // TOEIC: { raw_to_scaled: { listening: [[0,10,5], [11,20,50]...], reading: [...] } }
+  // IELTS: { band_table: { listening: [[39,9.0],[37,8.5]...], reading: [...] } }
+  // PLACEMENT: { thresholds: [{minRaw: 0, levelCefr: "A1"}, ...] }
+  scoringConfig   Json?
 
   levelId String?
   level   Level?  @relation(fields: [levelId], references: [id], onDelete: SetNull)
@@ -1225,6 +1242,7 @@ model Test {
 
   sections TestSection[]
   attempts TestAttempt[]
+  unlocks  TestUnlock[]
 
   @@index([slug])
   @@index([type])
@@ -1243,6 +1261,7 @@ model TestSection {
   totalScore      Int       @default(0)
   order           Int       @default(0)
   instructions    String?   @db.Text
+  shuffleQuestions Boolean  @default(false)
 
   test      Test          @relation(fields: [testId], references: [id], onDelete: Cascade)
   questions Question[]
@@ -1309,12 +1328,10 @@ model TestSectionResult {
 model UserStats {
   id            String   @id @default(uuid())
   userId        String   @unique
-  totalXp       Int      @default(0)
+  totalXp       Int      @default(0) // chỉ tăng — dùng cho leaderboard/level
+  spendableXp   Int      @default(0) // XP tiêu được (đổi sang coin)
   currentLevel  Int      @default(1) // level gamification (khác CEFR)
-  coins         Int      @default(0)
-  gems          Int      @default(0)
-  hearts        Int      @default(5) // hearts/lives
-  heartsRefillAt DateTime?
+  coins         Int      @default(0) // tiền tiêu được duy nhất
 
   totalLessons   Int @default(0)
   totalExercises Int @default(0)
@@ -1355,6 +1372,51 @@ model XPTransaction {
 
   @@index([userId, createdAt])
   @@index([source])
+}
+
+// ============================================================================
+// ECONOMY — XP redemption, coin ledger, test unlock
+// ============================================================================
+
+model XPRedemption {
+  id          String   @id @default(uuid())
+  userId      String
+  xpSpent     Int
+  coinsGained Int
+  rate        Int // tỉ giá tại thời điểm đổi (vd 10 XP = 1 coin → rate=10)
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model CoinTransaction {
+  id        String   @id @default(uuid())
+  userId    String
+  amount    Int // dương = nhận, âm = tiêu
+  reason    String // "redeem_xp" | "unlock_test" | "achievement" | ...
+  refId     String? // id đối tượng liên quan (vd testId)
+  balance   Int // số dư coin sau giao dịch (tiện audit)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model TestUnlock {
+  id         String   @id @default(uuid())
+  userId     String
+  testId     String
+  coinSpent  Int
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  test Test @relation(fields: [testId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, testId])
+  @@index([userId])
 }
 
 model Achievement {
@@ -1727,6 +1789,28 @@ model AuditLog {
   @@index([createdAt])
   @@index([endpoint])
   @@index([statusCode])
+}
+
+model EmailLog {
+  id              String      @id @default(uuid())
+  batchId         String // group emails từ cùng 1 lần gửi
+  recipientUserId String
+  recipientEmail  String // snapshot tại thời điểm gửi (phòng user đổi email sau)
+  subject         String
+  body            String      @db.Text
+  status          EmailStatus
+  errorMessage    String?
+  sentByAdminId   String
+  createdAt       DateTime    @default(now())
+
+  recipient   User @relation("EmailRecipient", fields: [recipientUserId], references: [id], onDelete: Cascade)
+  sentByAdmin User @relation("EmailSender", fields: [sentByAdminId], references: [id], onDelete: Restrict)
+
+  @@index([batchId])
+  @@index([recipientUserId])
+  @@index([sentByAdminId])
+  @@index([status])
+  @@index([createdAt])
 }
 
 model SystemSetting {

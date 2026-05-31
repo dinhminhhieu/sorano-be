@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { buildPaginationMeta } from '../../common/dto/pagination-meta.dto';
 import { Prisma } from '@prisma/client';
 
 @Injectable()
@@ -65,6 +66,6 @@ export class AuditLogsService {
       this.prisma.auditLog.count({ where }),
     ]);
 
-    return { items: logs, total, page, limit };
+    return { items: logs, meta: buildPaginationMeta(total, page, limit) };
   }
 }

@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma, SkillType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { buildPaginationMeta } from '../../common/dto/pagination-meta.dto';
 import { CreateCourseDto } from './dto/create-course.dto';
 import { UpdateCourseDto } from './dto/update-course.dto';
 
@@ -157,7 +158,7 @@ export class CoursesService {
       }),
       this.prisma.course.count({ where }),
     ]);
-    return { items, total, page, limit };
+    return { items, meta: buildPaginationMeta(total, page, limit) };
   }
 
   private async ensureLevelExists(levelId: string) {

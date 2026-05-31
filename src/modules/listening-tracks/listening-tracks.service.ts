@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { AccentType, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { buildPaginationMeta } from '../../common/dto/pagination-meta.dto';
 import { CreateListeningTrackDto } from './dto/create-listening-track.dto';
 import { UpdateListeningTrackDto } from './dto/update-listening-track.dto';
 
@@ -49,7 +50,7 @@ export class ListeningTracksService {
       }),
       this.prisma.listeningTrack.count({ where }),
     ]);
-    return { items, total, page, limit };
+    return { items, meta: buildPaginationMeta(total, page, limit) };
   }
 
   async findById(id: string) {

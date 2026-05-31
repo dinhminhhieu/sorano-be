@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { buildPaginationMeta } from '../../common/dto/pagination-meta.dto';
 import { CreateTopicDto } from './dto/create-topic.dto';
 import { UpdateTopicDto } from './dto/update-topic.dto';
 
@@ -48,7 +49,7 @@ export class TopicsService {
       }),
       this.prisma.topic.count({ where }),
     ]);
-    return { items, total, page, limit };
+    return { items, meta: buildPaginationMeta(total, page, limit) };
   }
 
   async findById(id: string) {

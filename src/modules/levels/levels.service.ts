@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { buildPaginationMeta } from '../../common/dto/pagination-meta.dto';
 import { CreateLevelDto } from './dto/create-level.dto';
 import { UpdateLevelDto } from './dto/update-level.dto';
 
@@ -30,7 +31,7 @@ export class LevelsService {
       }),
       this.prisma.level.count(),
     ]);
-    return { items, total, page, limit };
+    return { items, meta: buildPaginationMeta(total, page, limit) };
   }
 
   async findById(id: string) {

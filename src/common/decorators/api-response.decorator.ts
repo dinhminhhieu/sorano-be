@@ -1,9 +1,5 @@
 import { applyDecorators, HttpStatus, Type } from '@nestjs/common';
-import {
-  ApiExtraModels,
-  ApiResponse,
-  getSchemaPath,
-} from '@nestjs/swagger';
+import { ApiExtraModels, ApiResponse, getSchemaPath } from '@nestjs/swagger';
 import { ApiSuccessResponseDto } from '../dto/api-response.dto';
 import { PaginationMetaDto } from '../dto/pagination-meta.dto';
 
@@ -54,7 +50,7 @@ export const ApiSuccessResponse = <TModel extends Type<unknown>>(
 
 /**
  * Khai báo response cho endpoint phân trang: `data` có shape
- * `{ items: T[], total, page, limit }`.
+ * `{ items: T[], meta: PaginationMetaDto }`.
  */
 export const ApiPaginatedResponse = <TModel extends Type<unknown>>(
   model: TModel,
@@ -72,17 +68,14 @@ export const ApiPaginatedResponse = <TModel extends Type<unknown>>(
           {
             properties: {
               data: {
-                allOf: [
-                  { $ref: getSchemaPath(PaginationMetaDto) },
-                  {
-                    properties: {
-                      items: {
-                        type: 'array',
-                        items: { $ref: getSchemaPath(model) },
-                      },
-                    },
+                type: 'object',
+                properties: {
+                  items: {
+                    type: 'array',
+                    items: { $ref: getSchemaPath(model) },
                   },
-                ],
+                  meta: { $ref: getSchemaPath(PaginationMetaDto) },
+                },
               },
             },
           },

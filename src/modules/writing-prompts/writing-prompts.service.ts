@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { buildPaginationMeta } from '../../common/dto/pagination-meta.dto';
 import { CreateWritingPromptDto } from './dto/create-writing-prompt.dto';
 import { UpdateWritingPromptDto } from './dto/update-writing-prompt.dto';
 
@@ -30,9 +31,7 @@ export class WritingPromptsService {
     difficulty?: number,
   ) {
     const where: Prisma.WritingPromptWhereInput = {
-      ...(search
-        ? { title: { contains: search, mode: 'insensitive' } }
-        : {}),
+      ...(search ? { title: { contains: search, mode: 'insensitive' } } : {}),
       ...(type ? { type } : {}),
       ...(difficulty ? { difficulty } : {}),
     };
@@ -46,7 +45,7 @@ export class WritingPromptsService {
       }),
       this.prisma.writingPrompt.count({ where }),
     ]);
-    return { items, total, page, limit };
+    return { items, meta: buildPaginationMeta(total, page, limit) };
   }
 
   async findById(id: string) {

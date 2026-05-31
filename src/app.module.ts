@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR, APP_FILTER } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis';
 import { JwtModule } from '@nestjs/jwt';
 
 import configuration, { validationSchema } from './config/configuration';
@@ -48,6 +49,7 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 // Services needed by global guards/interceptors
 import { UsersService } from './modules/users/users.service';
 import { AuditLogsService } from './modules/audit-logs/audit-logs.service';
+import { RedisService } from './redis/redis.service';
 
 @Module({
   imports: [
@@ -57,12 +59,18 @@ import { AuditLogsService } from './modules/audit-logs/audit-logs.service';
       validationSchema,
     }),
 
-    ThrottlerModule.forRoot([
-      {
-        ttl: parseInt(process.env.THROTTLE_TTL ?? '60000'),
-        limit: parseInt(process.env.THROTTLE_LIMIT ?? '5'),
-      },
-    ]),
+    ThrottlerModule.forRootAsync({
+      inject: [RedisService],
+      useFactory: (redis: RedisService) => ({
+        throttlers: [
+          {
+            ttl: parseInt(process.env.THROTTLE_TTL ?? '60000'),
+            limit: parseInt(process.env.THROTTLE_LIMIT ?? '5'),
+          },
+        ],
+        storage: new ThrottlerStorageRedisService(redis),
+      }),
+    }),
 
     // JwtModule registered globally so JwtAuthGuard có thể inject ngoài AuthModule
     JwtModule.register({ global: true }),

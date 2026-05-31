@@ -19,9 +19,7 @@ export class RedisService extends Redis implements OnModuleDestroy {
         `Redis connected at ${this.options.host}:${this.options.port}`,
       ),
     );
-    this.on('error', (err) =>
-      this.logger.error(`Redis error: ${err.message}`),
-    );
+    this.on('error', (err) => this.logger.error(`Redis error: ${err.message}`));
   }
 
   async onModuleDestroy() {

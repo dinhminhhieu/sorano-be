@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { buildPaginationMeta } from '../../common/dto/pagination-meta.dto';
 import { CreateReadingPassageDto } from './dto/create-reading-passage.dto';
 import { UpdateReadingPassageDto } from './dto/update-reading-passage.dto';
 
@@ -51,7 +52,7 @@ export class ReadingPassagesService {
       }),
       this.prisma.readingPassage.count({ where }),
     ]);
-    return { items, total, page, limit };
+    return { items, meta: buildPaginationMeta(total, page, limit) };
   }
 
   async findById(id: string) {

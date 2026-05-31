@@ -18,6 +18,18 @@ export class MailService {
     });
   }
 
+  async sendCustomEmail(
+    to: string,
+    subject: string,
+    html: string,
+  ): Promise<void> {
+    const from = this.config.get<string>(
+      'SMTP_FROM',
+      'Sorano <noreply@sorano.app>',
+    );
+    await this.transporter.sendMail({ from, to, subject, html });
+  }
+
   async sendOtpEmail(
     to: string,
     otp: string,
@@ -80,26 +92,21 @@ export class MailService {
 
               <!-- OTP Digits -->
               <table width="100%" cellpadding="0" cellspacing="0" border="0"
-                     style="margin-bottom:32px;">
+                     style="margin-bottom:24px;">
                 <tr>
                   <td align="center">
-                    <div style="background:#fafafa;border:1px solid #e4e4e7;
-                                border-radius:12px;padding:24px 20px;display:inline-block;">
+                    <div style="display:inline-block;">
                       <table cellpadding="0" cellspacing="0" border="0">
                         <tr>
                           ${digits
                             .map(
                               (d) => `
-                          <td style="padding:0 5px;">
-                            <div style="width:44px;height:56px;line-height:56px;
+                          <td style="padding:0 3px;">
+                            <div style="width:32px;height:40px;line-height:40px;
                                         text-align:center;
-                                        background:#ffffff;
-                                        border:1.5px solid #d4d4d8;
-                                        border-radius:10px;
-                                        font-size:28px;font-weight:700;
                                         color:#18181b;
-                                        font-family:'Courier New',monospace;
-                                        box-shadow:0 1px 2px rgba(0,0,0,0.05);">
+                                        font-size:26px;font-weight:700;
+                                        font-family:'Courier New',monospace;">
                               ${d}
                             </div>
                           </td>`,

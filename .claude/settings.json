@@ -2,7 +2,8 @@
   "permissions": {
     "allow": [
       "Bash(npm run *)",
-      "Bash(echo \"---Exit: $?---\")"
+      "Bash(echo \"---Exit: $?---\")",
+      "Bash(npx prisma *)"
     ]
   }
 }

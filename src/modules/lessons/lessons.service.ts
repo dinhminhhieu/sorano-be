@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { LessonType, Prisma, SkillType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { buildPaginationMeta } from '../../common/dto/pagination-meta.dto';
 import { CreateLessonDto } from './dto/create-lesson.dto';
 import { UpdateLessonDto } from './dto/update-lesson.dto';
 
@@ -22,7 +23,14 @@ export class LessonsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAll(filters: ListFilters & { onlyPublished?: boolean }) {
-    const { unitId, type, skill, page = 1, limit = 50, onlyPublished } = filters;
+    const {
+      unitId,
+      type,
+      skill,
+      page = 1,
+      limit = 50,
+      onlyPublished,
+    } = filters;
     const where: Prisma.LessonWhereInput = {
       isDeleted: false,
       ...(onlyPublished && { status: true }),
@@ -39,7 +47,7 @@ export class LessonsService {
       }),
       this.prisma.lesson.count({ where }),
     ]);
-    return { items, total, page, limit };
+    return { items, meta: buildPaginationMeta(total, page, limit) };
   }
 
   async findById(id: string) {

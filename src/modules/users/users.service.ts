@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { buildPaginationMeta } from '../../common/dto/pagination-meta.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { User } from '@prisma/client';
 import { Role } from '../../common/constants/roles.constant';
@@ -44,7 +45,7 @@ export class UsersService {
       }),
       this.prisma.user.count(),
     ]);
-    return { items, total, page, limit };
+    return { items, meta: buildPaginationMeta(total, page, limit) };
   }
 
   // ADMIN ONLY

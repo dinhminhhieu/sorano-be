@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { buildPaginationMeta } from '../../common/dto/pagination-meta.dto';
 import { CreateSpeakingPromptDto } from './dto/create-speaking-prompt.dto';
 import { UpdateSpeakingPromptDto } from './dto/update-speaking-prompt.dto';
 
@@ -48,7 +49,7 @@ export class SpeakingPromptsService {
       }),
       this.prisma.speakingPrompt.count({ where }),
     ]);
-    return { items, total, page, limit };
+    return { items, meta: buildPaginationMeta(total, page, limit) };
   }
 
   async findById(id: string) {

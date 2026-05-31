@@ -10,6 +10,7 @@ import { PartOfSpeech, Prisma } from '@prisma/client';
 import 'multer';
 import * as XLSX from 'xlsx';
 import { PrismaService } from '../../prisma/prisma.service';
+import { buildPaginationMeta } from '../../common/dto/pagination-meta.dto';
 import { CreateVocabularyDto } from './dto/create-vocabulary.dto';
 import { UpdateVocabularyDto } from './dto/update-vocabulary.dto';
 import { ImportErrorDto, ImportResultDto } from './dto/import-vocabularies.dto';
@@ -578,7 +579,7 @@ export class VocabulariesService {
       }),
       this.prisma.vocabulary.count({ where }),
     ]);
-    return { items, total, page, limit };
+    return { items, meta: buildPaginationMeta(total, page, limit) };
   }
 
   private async ensureTopicExists(topicId: string) {
