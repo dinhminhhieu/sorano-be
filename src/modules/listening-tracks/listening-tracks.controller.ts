@@ -1,11 +1,10 @@
+import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import {
-  Controller,
-  Get,
-  Param,
-  ParseUUIDPipe,
-  Query,
-} from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { AccentType } from '@prisma/client';
 import { ListeningTracksService } from './listening-tracks.service';
 import { ListeningTrackDto } from './dto/listening-track.dto';
@@ -23,6 +22,9 @@ export class ListeningTracksController {
   @ApiOperation({
     summary: 'Danh sách listening track đang active (filter optional)',
   })
+  @ApiQuery({ name: 'levelId', required: false, type: String })
+  @ApiQuery({ name: 'topicId', required: false, type: String })
+  @ApiQuery({ name: 'accent', required: false, enum: AccentType })
   @ApiSuccessResponse(ListeningTrackDto, { isArray: true })
   findAll(
     @Query('levelId') levelId?: string,

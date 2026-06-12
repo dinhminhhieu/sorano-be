@@ -12,6 +12,5 @@ export class UpdateProfileDto {
 
   @ApiPropertyOptional({ example: 'https://example.com/avatar.jpg' })
   @IsOptional()
-  @IsUrl()
   avatarUrl?: string;
 }

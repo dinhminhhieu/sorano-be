@@ -13,7 +13,12 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { TestType } from '@prisma/client';
 import { TestsService } from './tests.service';
 import { CreateTestDto } from './dto/create-test.dto';
@@ -37,6 +42,12 @@ export class TestsAdminController {
 
   @Get()
   @ApiOperation({ summary: '[ADMIN] Lấy toàn bộ test (filter optional)' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'type', required: false, enum: TestType })
+  @ApiQuery({ name: 'levelId', required: false, type: String })
+  @ApiQuery({ name: 'isPublished', required: false, type: Boolean })
   @ApiPaginatedResponse(TestDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -44,7 +55,7 @@ export class TestsAdminController {
     @Query('search') search?: string,
     @Query('type') type?: TestType,
     @Query('levelId') levelId?: string,
-    @Query('isPublished', new DefaultValuePipe(false), ParseBoolPipe)
+    @Query('isPublished', new ParseBoolPipe({ optional: true }))
     isPublished?: boolean,
   ) {
     return this.testsService.findAll(
@@ -79,10 +90,7 @@ export class TestsAdminController {
       '[ADMIN] Cập nhật test. Khi chuyển isPublished=true lần đầu sẽ tự set publishedAt',
   })
   @ApiSuccessResponse(TestDto)
-  update(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateTestDto,
-  ) {
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateTestDto) {
     return this.testsService.update(id, dto);
   }
 

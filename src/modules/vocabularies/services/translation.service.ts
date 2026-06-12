@@ -133,7 +133,9 @@ ${inputJson}`;
     try {
       parsed = JSON.parse(text) as TranslationOutput[];
     } catch (err) {
-      throw new Error(`Gemini trả JSON không hợp lệ: ${(err as Error).message}`);
+      throw new Error(
+        `Gemini trả JSON không hợp lệ: ${(err as Error).message}`,
+      );
     }
 
     if (!Array.isArray(parsed)) {

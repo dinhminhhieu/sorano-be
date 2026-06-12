@@ -22,7 +22,7 @@ export class ReadingPassagesService {
     });
   }
 
-  // ADMIN: toàn bộ passage
+  // ADMIN: toàn bộ passage chưa xoá mềm
   async findAll(
     page = 1,
     limit = 20,
@@ -31,6 +31,7 @@ export class ReadingPassagesService {
     topicId?: string,
   ) {
     const where: Prisma.ReadingPassageWhereInput = {
+      isDeleted: false,
       ...(search
         ? {
             OR: [

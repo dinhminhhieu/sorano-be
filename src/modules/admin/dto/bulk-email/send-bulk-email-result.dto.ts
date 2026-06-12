@@ -13,6 +13,9 @@ export class SendBulkEmailResultDto {
   @ApiProperty({ example: 28, description: 'Số email gửi thành công' })
   sent: number;
 
-  @ApiProperty({ example: 2, description: 'Số email lỗi (xem chi tiết trong logs)' })
+  @ApiProperty({
+    example: 2,
+    description: 'Số email lỗi (xem chi tiết trong logs)',
+  })
   failed: number;
 }

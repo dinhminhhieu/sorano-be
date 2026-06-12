@@ -22,15 +22,6 @@ export class GrammarLessonDto {
   @ApiProperty({ example: 'Markdown content...' })
   content: string;
 
-  @ApiPropertyOptional({ nullable: true, example: 'S + V(s/es) + O' })
-  formula: string | null;
-
-  @ApiPropertyOptional({
-    nullable: true,
-    description: 'Array of example objects [{ en, vi, audio }]',
-  })
-  examples: unknown;
-
   @ApiPropertyOptional({ nullable: true })
   imageUrl: string | null;
 
@@ -45,9 +36,6 @@ export class GrammarLessonDto {
 
   @ApiPropertyOptional({ format: 'uuid', nullable: true })
   levelId: string | null;
-
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
-  topicId: string | null;
 
   @ApiProperty({ example: true })
   status: boolean;

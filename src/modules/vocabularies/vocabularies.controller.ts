@@ -24,21 +24,21 @@ export class VocabulariesController {
   @Get()
   @ApiOperation({
     summary:
-      'Danh sách từ vựng active. Lọc theo topic/cefrLevel/search (word + translation).',
+      'Danh sách từ vựng active. Lọc theo topic/levelId/search (word + translation).',
   })
   @ApiPaginatedResponse(VocabularyDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
     @Query('topicId') topicId?: string,
-    @Query('cefrLevel') cefrLevel?: string,
+    @Query('levelId') levelId?: string,
     @Query('search') search?: string,
   ) {
     return this.vocabsService.findPublished({
       page,
       limit,
       topicId,
-      cefrLevel,
+      levelId,
       search,
     });
   }

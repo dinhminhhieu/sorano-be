@@ -12,7 +12,12 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { WritingPromptsService } from './writing-prompts.service';
 import { CreateWritingPromptDto } from './dto/create-writing-prompt.dto';
 import { UpdateWritingPromptDto } from './dto/update-writing-prompt.dto';
@@ -31,12 +36,15 @@ import type { AppUser } from 'src/common/types/app-user.type';
 @Roles(Role.ADMIN)
 @Controller('admin/writing-prompts')
 export class WritingPromptsAdminController {
-  constructor(
-    private readonly writingPromptsService: WritingPromptsService,
-  ) {}
+  constructor(private readonly writingPromptsService: WritingPromptsService) {}
 
   @Get()
   @ApiOperation({ summary: '[ADMIN] Lấy toàn bộ writing prompt' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'type', required: false, type: String })
+  @ApiQuery({ name: 'difficulty', required: false, type: Number })
   @ApiPaginatedResponse(WritingPromptDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -65,10 +73,7 @@ export class WritingPromptsAdminController {
   @Post()
   @ApiOperation({ summary: '[ADMIN] Tạo writing prompt mới' })
   @ApiSuccessResponse(WritingPromptDto, { status: HttpStatus.CREATED })
-  create(
-    @Body() dto: CreateWritingPromptDto,
-    @CurrentUser() user: AppUser,
-  ) {
+  create(@Body() dto: CreateWritingPromptDto, @CurrentUser() user: AppUser) {
     return this.writingPromptsService.create(dto, user.id);
   }
 

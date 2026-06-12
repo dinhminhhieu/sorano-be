@@ -30,15 +30,17 @@ export class TopicsService {
   }
 
   // ADMIN: toàn bộ topic
-  async findAll(page = 1, limit = 20, search?: string) {
-    const where: Prisma.TopicWhereInput = search
-      ? {
-          OR: [
-            { name: { contains: search, mode: 'insensitive' } },
-            { slug: { contains: search, mode: 'insensitive' } },
-          ],
-        }
-      : {};
+  async findAll(page = 1, limit = 20, search?: string, status?: boolean) {
+    const where: Prisma.TopicWhereInput = {
+      isDeleted: false,
+      ...(search && {
+        OR: [
+          { name: { contains: search, mode: 'insensitive' } },
+          { slug: { contains: search, mode: 'insensitive' } },
+        ],
+      }),
+      ...(status !== undefined && { status }),
+    };
 
     const [items, total] = await Promise.all([
       this.prisma.topic.findMany({
@@ -74,10 +76,11 @@ export class TopicsService {
   async update(id: string, dto: UpdateTopicDto) {
     await this.findById(id);
     try {
-      return await this.prisma.topic.update({
+      const topic = await this.prisma.topic.update({
         where: { id },
         data: dto,
       });
+      return { data: topic, message: 'Cập nhật topic thành công' };
     } catch (err) {
       this.handleUniqueViolation(err);
       throw err;
@@ -87,10 +90,11 @@ export class TopicsService {
   // Soft delete
   async remove(id: string) {
     await this.findById(id);
-    return this.prisma.topic.update({
+    const topic = await this.prisma.topic.update({
       where: { id },
       data: { isDeleted: true, deletedAt: new Date(), status: false },
     });
+    return { data: topic, message: 'Xoá topic thành công' };
   }
 
   private handleUniqueViolation(err: unknown): never | void {

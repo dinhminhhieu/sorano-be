@@ -10,7 +10,7 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { SkillType } from '@prisma/client';
+import { ScoringMode, SkillType } from '@prisma/client';
 
 export class CreateTestSectionDto {
   @ApiProperty({ format: 'uuid' })
@@ -73,4 +73,32 @@ export class CreateTestSectionDto {
   @IsOptional()
   @IsBoolean()
   shuffleQuestions?: boolean;
+
+  @ApiProperty({
+    enum: ScoringMode,
+    enumName: 'ScoringMode',
+    description:
+      'Chế độ chấm điểm (homogeneous per section). AUTO_CONVERSION → set conversionTableId. RUBRIC_BASED → set rubricVersionId.',
+    example: ScoringMode.AUTO_CONVERSION,
+  })
+  @IsEnum(ScoringMode)
+  scoringMode: ScoringMode;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'FK tới SectionConversionTable — chỉ set khi scoringMode = AUTO_CONVERSION.',
+  })
+  @IsOptional()
+  @IsUUID()
+  conversionTableId?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'FK tới RubricVersion (snapshot) — chỉ set khi scoringMode = RUBRIC_BASED.',
+  })
+  @IsOptional()
+  @IsUUID()
+  rubricVersionId?: string;
 }

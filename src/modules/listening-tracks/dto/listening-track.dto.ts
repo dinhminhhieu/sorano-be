@@ -29,7 +29,11 @@ export class ListeningTrackDto {
   @ApiProperty({ example: 0, description: 'Duration tính theo giây' })
   duration: number;
 
-  @ApiProperty({ enum: AccentType, enumName: 'AccentType', example: AccentType.US })
+  @ApiProperty({
+    enum: AccentType,
+    enumName: 'AccentType',
+    example: AccentType.US,
+  })
   accent: AccentType;
 
   @ApiProperty({ example: 1 })

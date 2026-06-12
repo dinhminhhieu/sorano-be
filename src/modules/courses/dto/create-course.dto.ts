@@ -47,20 +47,21 @@ export class CreateCourseDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUrl()
   thumbnailUrl?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUrl()
   coverImageUrl?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUrl()
   previewVideo?: string;
 
-  @ApiPropertyOptional({ enum: SkillType, enumName: 'SkillType', default: SkillType.MIXED })
+  @ApiPropertyOptional({
+    enum: SkillType,
+    enumName: 'SkillType',
+    default: SkillType.MIXED,
+  })
   @IsOptional()
   @IsEnum(SkillType)
   skill?: SkillType;
@@ -80,7 +81,9 @@ export class CreateCourseDto {
   @Min(0)
   order?: number;
 
-  @ApiPropertyOptional({ description: 'CEFR level ID — gán khoá học thuộc level nào' })
+  @ApiPropertyOptional({
+    description: 'CEFR level ID — gán khoá học thuộc level nào',
+  })
   @IsOptional()
   @IsUUID()
   levelId?: string;

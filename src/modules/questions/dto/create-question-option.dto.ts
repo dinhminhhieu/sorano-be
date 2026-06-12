@@ -23,12 +23,10 @@ export class CreateQuestionOptionDto {
 
   @ApiPropertyOptional({ example: 'https://res.cloudinary.com/.../opt-a.png' })
   @IsOptional()
-  @IsUrl()
   imageUrl?: string;
 
   @ApiPropertyOptional({ example: 'https://res.cloudinary.com/.../opt-a.mp3' })
   @IsOptional()
-  @IsUrl()
   audioUrl?: string;
 
   @ApiPropertyOptional({ example: false, default: false })

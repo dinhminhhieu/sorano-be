@@ -38,6 +38,7 @@ export class QuestionsService {
     difficulty?: number,
   ) {
     const where: Prisma.QuestionWhereInput = {
+      isDeleted: false,
       ...(search ? { content: { contains: search, mode: 'insensitive' } } : {}),
       ...(type ? { type } : {}),
       ...(exerciseId ? { exerciseId } : {}),

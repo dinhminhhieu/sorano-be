@@ -12,7 +12,12 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { SystemSettingsService } from './system-settings.service';
 import { CreateSystemSettingDto } from './dto/create-system-setting.dto';
 import { UpdateSystemSettingDto } from './dto/update-system-setting.dto';
@@ -37,6 +42,10 @@ export class SystemSettingsAdminController {
   @ApiOperation({
     summary: '[ADMIN] Danh sách system setting (filter category/search)',
   })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'category', required: false, type: String })
+  @ApiQuery({ name: 'search', required: false, type: String })
   @ApiPaginatedResponse(SystemSettingDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,

@@ -26,6 +26,7 @@ export class FaqsService {
     const key = `${CACHE_NS}:list:${page}:${limit}:${search ?? ''}:${category ?? ''}:${isActive ?? ''}`;
     return this.cache.getOrSet(key, CACHE_TTL, async () => {
       const where: Prisma.FAQWhereInput = {
+        isDeleted: false,
         ...(search
           ? {
               OR: [
@@ -52,13 +53,17 @@ export class FaqsService {
   }
 
   async findById(id: string) {
-    return this.cache.getOrSet(`${CACHE_NS}:byId:${id}`, CACHE_TTL, async () => {
-      const faq = await this.prisma.fAQ.findUnique({ where: { id } });
-      if (!faq || faq.isDeleted) {
-        throw new NotFoundException('FAQ không tồn tại');
-      }
-      return faq;
-    });
+    return this.cache.getOrSet(
+      `${CACHE_NS}:byId:${id}`,
+      CACHE_TTL,
+      async () => {
+        const faq = await this.prisma.fAQ.findUnique({ where: { id } });
+        if (!faq || faq.isDeleted) {
+          throw new NotFoundException('FAQ không tồn tại');
+        }
+        return faq;
+      },
+    );
   }
 
   async create(dto: CreateFaqDto, createdBy?: string) {

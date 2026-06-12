@@ -12,7 +12,12 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { LessonType, SkillType } from '@prisma/client';
 import { LessonsService } from './lessons.service';
 import { CreateLessonDto } from './dto/create-lesson.dto';
@@ -35,7 +40,12 @@ export class LessonsAdminController {
   constructor(private readonly lessonsService: LessonsService) {}
 
   @Get()
-  @ApiOperation({ summary: '[ADMIN] Danh sách lesson (kể cả disabled)' })
+  @ApiOperation({ summary: '[ADMIN] Danh sách lesson ' })
+  @ApiQuery({ name: 'unitId', required: false, type: String })
+  @ApiQuery({ name: 'type', required: false, enum: LessonType })
+  @ApiQuery({ name: 'skill', required: false, enum: SkillType })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiPaginatedResponse(LessonDto)
   findAll(
     @Query('unitId') unitId?: string,
@@ -67,17 +77,13 @@ export class LessonsAdminController {
   @Patch(':id')
   @ApiOperation({ summary: '[ADMIN] Cập nhật lesson' })
   @ApiSuccessResponse(LessonDto)
-  update(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateLessonDto,
-  ) {
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateLessonDto) {
     return this.lessonsService.update(id, dto);
   }
 
   @Delete(':id')
   @ApiOperation({
-    summary:
-      '[ADMIN] Soft-delete lesson (auto decrement Course.totalLessons)',
+    summary: '[ADMIN] Soft-delete lesson (auto decrement Course.totalLessons)',
   })
   @ApiSuccessResponse(LessonDto)
   remove(@Param('id', ParseUUIDPipe) id: string) {

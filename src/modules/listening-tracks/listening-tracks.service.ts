@@ -23,7 +23,7 @@ export class ListeningTracksService {
     });
   }
 
-  // ADMIN: toàn bộ track
+  // ADMIN: toàn bộ track chưa xoá mềm
   async findAll(
     page = 1,
     limit = 20,
@@ -33,9 +33,8 @@ export class ListeningTracksService {
     accent?: AccentType,
   ) {
     const where: Prisma.ListeningTrackWhereInput = {
-      ...(search
-        ? { title: { contains: search, mode: 'insensitive' } }
-        : {}),
+      isDeleted: false,
+      ...(search ? { title: { contains: search, mode: 'insensitive' } } : {}),
       ...(levelId ? { levelId } : {}),
       ...(topicId ? { topicId } : {}),
       ...(accent ? { accent } : {}),

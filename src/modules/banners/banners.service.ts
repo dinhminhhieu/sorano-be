@@ -26,6 +26,7 @@ export class BannersService {
     const key = `${CACHE_NS}:list:${page}:${limit}:${search ?? ''}:${position ?? ''}:${isActive ?? ''}`;
     return this.cache.getOrSet(key, CACHE_TTL, async () => {
       const where: Prisma.BannerWhereInput = {
+        isDeleted: false,
         ...(search ? { title: { contains: search, mode: 'insensitive' } } : {}),
         ...(position ? { position } : {}),
         ...(isActive !== undefined ? { isActive } : {}),
@@ -45,13 +46,17 @@ export class BannersService {
   }
 
   async findById(id: string) {
-    return this.cache.getOrSet(`${CACHE_NS}:byId:${id}`, CACHE_TTL, async () => {
-      const banner = await this.prisma.banner.findUnique({ where: { id } });
-      if (!banner || banner.isDeleted) {
-        throw new NotFoundException('Banner không tồn tại');
-      }
-      return banner;
-    });
+    return this.cache.getOrSet(
+      `${CACHE_NS}:byId:${id}`,
+      CACHE_TTL,
+      async () => {
+        const banner = await this.prisma.banner.findUnique({ where: { id } });
+        if (!banner || banner.isDeleted) {
+          throw new NotFoundException('Banner không tồn tại');
+        }
+        return banner;
+      },
+    );
   }
 
   async create(dto: CreateBannerDto, createdBy?: string) {

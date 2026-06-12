@@ -21,14 +21,10 @@ export class SpeakingPromptsService {
     });
   }
 
-  // ADMIN: toàn bộ prompt
-  async findAll(
-    page = 1,
-    limit = 20,
-    search?: string,
-    difficulty?: number,
-  ) {
+  // ADMIN: toàn bộ prompt chưa xoá mềm
+  async findAll(page = 1, limit = 20, search?: string, difficulty?: number) {
     const where: Prisma.SpeakingPromptWhereInput = {
+      isDeleted: false,
       ...(search
         ? {
             OR: [

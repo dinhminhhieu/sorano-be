@@ -12,7 +12,12 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { QuestionType } from '@prisma/client';
 import { QuestionsService } from './questions.service';
 import { CreateQuestionDto } from './dto/create-question.dto';
@@ -38,6 +43,13 @@ export class QuestionsAdminController {
   @ApiOperation({
     summary: '[ADMIN] Lấy toàn bộ question (filter optional, kèm options)',
   })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'type', required: false, enum: QuestionType })
+  @ApiQuery({ name: 'exerciseId', required: false, type: String })
+  @ApiQuery({ name: 'testSectionId', required: false, type: String })
+  @ApiQuery({ name: 'difficulty', required: false, type: Number })
   @ApiPaginatedResponse(QuestionDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,

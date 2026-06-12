@@ -3,7 +3,15 @@
     "allow": [
       "Bash(npm run *)",
       "Bash(echo \"---Exit: $?---\")",
-      "Bash(npx prisma *)"
+      "Bash(npx prisma *)",
+      "Bash(npx eslint *)",
+      "Bash(echo \"eslint exit: $?\")",
+      "Bash(echo \"build exit: $?\")",
+      "Bash(python3 -)",
+      "Bash(node gen-grammar-samples.cjs)",
+      "Bash(node -e ' *)",
+      "Bash(open samples/)",
+      "Bash(awk 'NR>2200 && /^model /' prisma/schema.prisma)"
     ]
   }
 }

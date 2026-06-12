@@ -12,7 +12,12 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { LevelsService } from './levels.service';
 import { CreateLevelDto } from './dto/create-level.dto';
 import { UpdateLevelDto } from './dto/update-level.dto';
@@ -34,7 +39,9 @@ export class LevelsAdminController {
   constructor(private readonly levelsService: LevelsService) {}
 
   @Get()
-  @ApiOperation({ summary: '[ADMIN] Lấy toàn bộ level (kể cả disabled)' })
+  @ApiOperation({ summary: '[ADMIN] Lấy toàn bộ level ' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiPaginatedResponse(LevelDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -60,10 +67,7 @@ export class LevelsAdminController {
   @Patch(':id')
   @ApiOperation({ summary: '[ADMIN] Cập nhật level' })
   @ApiSuccessResponse(LevelDto)
-  update(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateLevelDto,
-  ) {
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateLevelDto) {
     return this.levelsService.update(id, dto);
   }
 

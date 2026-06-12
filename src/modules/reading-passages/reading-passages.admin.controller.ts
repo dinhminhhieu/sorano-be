@@ -12,7 +12,12 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { ReadingPassagesService } from './reading-passages.service';
 import { CreateReadingPassageDto } from './dto/create-reading-passage.dto';
 import { UpdateReadingPassageDto } from './dto/update-reading-passage.dto';
@@ -37,6 +42,11 @@ export class ReadingPassagesAdminController {
 
   @Get()
   @ApiOperation({ summary: '[ADMIN] Lấy toàn bộ reading passage' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'levelId', required: false, type: String })
+  @ApiQuery({ name: 'topicId', required: false, type: String })
   @ApiPaginatedResponse(ReadingPassageDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -64,10 +74,7 @@ export class ReadingPassagesAdminController {
   @Post()
   @ApiOperation({ summary: '[ADMIN] Tạo reading passage mới' })
   @ApiSuccessResponse(ReadingPassageDto, { status: HttpStatus.CREATED })
-  create(
-    @Body() dto: CreateReadingPassageDto,
-    @CurrentUser() user: AppUser,
-  ) {
+  create(@Body() dto: CreateReadingPassageDto, @CurrentUser() user: AppUser) {
     return this.readingPassagesService.create(dto, user.id);
   }
 

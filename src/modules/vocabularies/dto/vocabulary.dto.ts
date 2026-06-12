@@ -75,8 +75,8 @@ export class VocabularyDto {
   @ApiPropertyOptional({ nullable: true })
   audioUrlAu: string | null;
 
-  @ApiPropertyOptional({ nullable: true, example: 'A1' })
-  cefrLevel: string | null;
+  @ApiPropertyOptional({ nullable: true, format: 'uuid' })
+  levelId: string | null;
 
   @ApiProperty({ example: true })
   status: boolean;

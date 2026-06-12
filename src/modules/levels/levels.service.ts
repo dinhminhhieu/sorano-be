@@ -21,15 +21,17 @@ export class LevelsService {
     });
   }
 
-  // ADMIN: lấy toàn bộ (kể cả disabled / soft-deleted)
+  // ADMIN: lấy toàn bộ level chưa xoá mềm
   async findAll(page = 1, limit = 20) {
+    const where: Prisma.LevelWhereInput = { isDeleted: false };
     const [items, total] = await Promise.all([
       this.prisma.level.findMany({
+        where,
         skip: (page - 1) * limit,
         take: limit,
         orderBy: { order: 'asc' },
       }),
-      this.prisma.level.count(),
+      this.prisma.level.count({ where }),
     ]);
     return { items, meta: buildPaginationMeta(total, page, limit) };
   }

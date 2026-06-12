@@ -13,7 +13,12 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { FaqsService } from './faqs.service';
 import { CreateFaqDto } from './dto/create-faq.dto';
 import { UpdateFaqDto } from './dto/update-faq.dto';
@@ -36,13 +41,18 @@ export class FaqsAdminController {
 
   @Get()
   @ApiOperation({ summary: '[ADMIN] Danh sách FAQ (filter optional)' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'category', required: false, type: String })
+  @ApiQuery({ name: 'isActive', required: false, type: Boolean })
   @ApiPaginatedResponse(FaqDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(50), ParseIntPipe) limit: number,
     @Query('search') search?: string,
     @Query('category') category?: string,
-    @Query('isActive', new DefaultValuePipe(false), ParseBoolPipe)
+    @Query('isActive', new ParseBoolPipe({ optional: true }))
     isActive?: boolean,
   ) {
     return this.faqsService.findAll(page, limit, search, category, isActive);
@@ -65,10 +75,7 @@ export class FaqsAdminController {
   @Patch(':id')
   @ApiOperation({ summary: '[ADMIN] Cập nhật FAQ' })
   @ApiSuccessResponse(FaqDto)
-  update(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateFaqDto,
-  ) {
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateFaqDto) {
     return this.faqsService.update(id, dto);
   }
 

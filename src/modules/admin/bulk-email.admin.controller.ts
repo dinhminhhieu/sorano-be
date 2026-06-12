@@ -7,7 +7,12 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { EmailStatus } from '@prisma/client';
 import { BulkEmailService } from './bulk-email.service';
 import { SendBulkEmailDto } from './dto/bulk-email/send-bulk-email.dto';
@@ -42,8 +47,14 @@ export class BulkEmailAdminController {
 
   @Get('logs')
   @ApiOperation({
-    summary: '[ADMIN] Lịch sử gửi email (filter batchId/recipientUserId/status)',
+    summary:
+      '[ADMIN] Lịch sử gửi email (filter batchId/recipientUserId/status)',
   })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'batchId', required: false, type: String })
+  @ApiQuery({ name: 'recipientUserId', required: false, type: String })
+  @ApiQuery({ name: 'status', required: false, enum: EmailStatus })
   @ApiPaginatedResponse(EmailLogDto)
   findLogs(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,

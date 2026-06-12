@@ -13,7 +13,12 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { DevicePlatform } from '@prisma/client';
 import { AppVersionsService } from './app-versions.service';
 import { CreateAppVersionDto } from './dto/create-app-version.dto';
@@ -35,12 +40,16 @@ export class AppVersionsAdminController {
 
   @Get()
   @ApiOperation({ summary: '[ADMIN] Danh sách app version (filter optional)' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'platform', required: false, enum: DevicePlatform })
+  @ApiQuery({ name: 'isActive', required: false, type: Boolean })
   @ApiPaginatedResponse(AppVersionDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
     @Query('platform') platform?: DevicePlatform,
-    @Query('isActive', new DefaultValuePipe(false), ParseBoolPipe)
+    @Query('isActive', new ParseBoolPipe({ optional: true }))
     isActive?: boolean,
   ) {
     return this.appVersionsService.findAll(page, limit, platform, isActive);

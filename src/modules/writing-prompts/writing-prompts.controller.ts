@@ -16,9 +16,7 @@ import { ApiSuccessResponse } from 'src/common/decorators/api-response.decorator
 @ApiBearerAuth()
 @Controller('writing-prompts')
 export class WritingPromptsController {
-  constructor(
-    private readonly writingPromptsService: WritingPromptsService,
-  ) {}
+  constructor(private readonly writingPromptsService: WritingPromptsService) {}
 
   @Get()
   @ApiOperation({

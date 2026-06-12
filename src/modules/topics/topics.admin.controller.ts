@@ -6,13 +6,19 @@ import {
   Get,
   HttpStatus,
   Param,
+  ParseBoolPipe,
   ParseIntPipe,
   ParseUUIDPipe,
   Patch,
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { TopicsService } from './topics.service';
 import { CreateTopicDto } from './dto/create-topic.dto';
 import { UpdateTopicDto } from './dto/update-topic.dto';
@@ -34,14 +40,19 @@ export class TopicsAdminController {
   constructor(private readonly topicsService: TopicsService) {}
 
   @Get()
-  @ApiOperation({ summary: '[ADMIN] Lấy toàn bộ topic (kể cả disabled)' })
+  @ApiOperation({ summary: '[ADMIN] Lấy toàn bộ topic' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'status', required: false, type: Boolean })
   @ApiPaginatedResponse(TopicDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
     @Query('search') search?: string,
+    @Query('status', new ParseBoolPipe({ optional: true })) status?: boolean,
   ) {
-    return this.topicsService.findAll(page, limit, search);
+    return this.topicsService.findAll(page, limit, search, status);
   }
 
   @Get(':id')
@@ -61,10 +72,7 @@ export class TopicsAdminController {
   @Patch(':id')
   @ApiOperation({ summary: '[ADMIN] Cập nhật topic' })
   @ApiSuccessResponse(TopicDto)
-  update(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateTopicDto,
-  ) {
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateTopicDto) {
     return this.topicsService.update(id, dto);
   }
 

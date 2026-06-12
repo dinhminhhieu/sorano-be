@@ -58,11 +58,12 @@ export class TestDto {
   shuffleQuestions: boolean;
 
   @ApiPropertyOptional({
+    format: 'uuid',
     nullable: true,
     description:
-      'Rule convert raw score → scaled score / band / CEFR level. Format tuỳ test type.',
+      'FK tới OverallAggregationRule — rule gộp điểm các Section thành điểm tổng.',
   })
-  scoringConfig: unknown;
+  aggregationRuleId: string | null;
 
   @ApiPropertyOptional({ format: 'uuid', nullable: true })
   levelId: string | null;

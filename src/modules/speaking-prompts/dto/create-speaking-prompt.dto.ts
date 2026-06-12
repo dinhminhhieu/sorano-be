@@ -28,12 +28,10 @@ export class CreateSpeakingPromptDto {
 
   @ApiPropertyOptional({ example: 'https://res.cloudinary.com/.../sample.mp3' })
   @IsOptional()
-  @IsUrl()
   sampleAudioUrl?: string;
 
   @ApiPropertyOptional({ example: 'https://res.cloudinary.com/.../scene.png' })
   @IsOptional()
-  @IsUrl()
   imageUrl?: string;
 
   @ApiPropertyOptional({ example: 'Job interview' })

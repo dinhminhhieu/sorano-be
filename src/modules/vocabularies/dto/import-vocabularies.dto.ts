@@ -13,7 +13,10 @@ export class ImportVocabulariesDto {
 }
 
 export class ImportErrorDto {
-  @ApiProperty({ example: 5, description: 'Số dòng (bắt đầu từ 2 — dòng 1 là header)' })
+  @ApiProperty({
+    example: 5,
+    description: 'Số dòng (bắt đầu từ 2 — dòng 1 là header)',
+  })
   row: number;
 
   @ApiProperty({ example: 'Topic slug "travel" không tồn tại' })
@@ -21,7 +24,10 @@ export class ImportErrorDto {
 }
 
 export class ImportResultDto {
-  @ApiProperty({ example: 100, description: 'Tổng số dòng dữ liệu trong Excel' })
+  @ApiProperty({
+    example: 100,
+    description: 'Tổng số dòng dữ liệu trong Excel',
+  })
   totalRows: number;
 
   @ApiProperty({ example: 85, description: 'Số vocab insert thành công' })

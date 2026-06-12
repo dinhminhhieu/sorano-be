@@ -32,8 +32,9 @@ interface ListFilters {
   page?: number;
   limit?: number;
   topicId?: string;
-  cefrLevel?: string;
+  levelId?: string;
   search?: string;
+  status?: boolean;
 }
 
 @Injectable()
@@ -51,7 +52,7 @@ export class VocabulariesService {
     return this.list({ ...filters, onlyPublished: true });
   }
 
-  // ADMIN: toàn bộ
+  // ADMIN: toàn bộ vocabulary chưa xoá mềm
   async findAll(filters: ListFilters) {
     return this.list({ ...filters, onlyPublished: false });
   }
@@ -94,7 +95,7 @@ export class VocabulariesService {
           audioUrlUs: dto.audioUrlUs,
           audioUrlUk: dto.audioUrlUk,
           audioUrlAu: dto.audioUrlAu,
-          cefrLevel: dto.cefrLevel,
+          levelId: dto.levelId,
           createdBy,
           meanings: dto.meanings
             ? {
@@ -411,14 +412,14 @@ export class VocabulariesService {
     try {
       const created = await this.prisma.vocabulary.create({
         data: {
-          topicId,
+          topic: { connect: { id: topicId } },
           word: enriched.word,
           translation: this.normalizeStr(row['translation']),
           phonetic: enriched.phonetic,
           audioUrlUs: enriched.audioUrlUs,
           audioUrlUk: enriched.audioUrlUk,
           audioUrlAu: enriched.audioUrlAu,
-          cefrLevel: cefrLevel ?? null,
+          level: cefrLevel ? { connect: { cefrLevel } } : undefined,
           createdBy,
           meanings: {
             create: enriched.meanings.map((m, mIdx) => ({
@@ -553,15 +554,21 @@ export class VocabulariesService {
       page = 1,
       limit = 20,
       topicId,
-      cefrLevel,
+      levelId,
       search,
+      status,
       onlyPublished,
     } = filters;
 
     const where: Prisma.VocabularyWhereInput = {
-      ...(onlyPublished ? { status: true, isDeleted: false } : {}),
+      isDeleted: false,
+      ...(onlyPublished
+        ? { status: true }
+        : status !== undefined
+          ? { status }
+          : {}),
       ...(topicId && { topicId }),
-      ...(cefrLevel && { cefrLevel }),
+      ...(levelId && { levelId }),
       ...(search && {
         OR: [
           { word: { contains: search, mode: 'insensitive' } },
@@ -575,7 +582,7 @@ export class VocabulariesService {
         where,
         skip: (page - 1) * limit,
         take: limit,
-        orderBy: [{ cefrLevel: 'asc' }, { word: 'asc' }],
+        orderBy: [{ level: { order: 'asc' } }, { word: 'asc' }],
       }),
       this.prisma.vocabulary.count({ where }),
     ]);
@@ -629,7 +636,7 @@ export class VocabulariesService {
       word: word.toLowerCase(),
       translation: this.normalizeStr(row['translation']) ?? undefined,
       phonetic: this.normalizeStr(row['phonetic']) ?? undefined,
-      cefrLevel: cefrLevel ?? undefined,
+      level: cefrLevel ? { connect: { cefrLevel } } : undefined,
       imageUrl: this.normalizeStr(row['imageUrl']) ?? undefined,
       audioUrlUs: this.normalizeStr(row['audioUrlUs']) ?? undefined,
       audioUrlUk: this.normalizeStr(row['audioUrlUk']) ?? undefined,

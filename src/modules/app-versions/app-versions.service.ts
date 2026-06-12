@@ -47,13 +47,17 @@ export class AppVersionsService {
   }
 
   async findById(id: string) {
-    return this.cache.getOrSet(`${CACHE_NS}:byId:${id}`, CACHE_TTL, async () => {
-      const v = await this.prisma.appVersion.findUnique({ where: { id } });
-      if (!v) {
-        throw new NotFoundException('App version không tồn tại');
-      }
-      return v;
-    });
+    return this.cache.getOrSet(
+      `${CACHE_NS}:byId:${id}`,
+      CACHE_TTL,
+      async () => {
+        const v = await this.prisma.appVersion.findUnique({ where: { id } });
+        if (!v) {
+          throw new NotFoundException('App version không tồn tại');
+        }
+        return v;
+      },
+    );
   }
 
   async create(dto: CreateAppVersionDto) {

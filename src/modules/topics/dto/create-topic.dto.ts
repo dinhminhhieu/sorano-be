@@ -6,6 +6,7 @@ import {
   Matches,
   MaxLength,
   Min,
+  IsBoolean,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
@@ -29,9 +30,10 @@ export class CreateTopicDto {
   @Transform(({ value }) => value?.trim().toLowerCase())
   slug: string;
 
-  @ApiPropertyOptional({ example: 'https://res.cloudinary.com/.../topics/travel.png' })
+  @ApiPropertyOptional({
+    example: 'https://res.cloudinary.com/.../topics/travel.png',
+  })
   @IsOptional()
-  @IsUrl()
   imageUrl?: string;
 
   @ApiPropertyOptional({ example: 'Từ vựng và mẫu câu khi đi du lịch.' })
@@ -45,4 +47,10 @@ export class CreateTopicDto {
   @IsInt()
   @Min(0)
   order?: number;
+
+  @ApiPropertyOptional({ example: true, default: true })
+  @IsOptional()
+  @IsBoolean()
+  @Transform(({ value }) => value === 'true' || value === true)
+  status?: boolean = true;
 }

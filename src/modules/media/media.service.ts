@@ -90,9 +90,7 @@ export class MediaService {
     return MediaType.DOCUMENT;
   }
 
-  private cloudinaryResourceType(
-    type: MediaType,
-  ): 'image' | 'video' | 'raw' {
+  private cloudinaryResourceType(type: MediaType): 'image' | 'video' | 'raw' {
     if (type === MediaType.IMAGE) return 'image';
     if (type === MediaType.VIDEO || type === MediaType.AUDIO) return 'video';
     return 'raw';

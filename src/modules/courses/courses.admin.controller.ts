@@ -12,7 +12,12 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { SkillType } from '@prisma/client';
 import { CoursesService } from './courses.service';
 import { CreateCourseDto } from './dto/create-course.dto';
@@ -36,6 +41,11 @@ export class CoursesAdminController {
 
   @Get()
   @ApiOperation({ summary: '[ADMIN] Danh sách toàn bộ course' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'levelId', required: false, type: String })
+  @ApiQuery({ name: 'skill', required: false, enum: SkillType })
   @ApiPaginatedResponse(CourseDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -64,10 +74,7 @@ export class CoursesAdminController {
   @Patch(':id')
   @ApiOperation({ summary: '[ADMIN] Cập nhật course' })
   @ApiSuccessResponse(CourseDto)
-  update(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateCourseDto,
-  ) {
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateCourseDto) {
     return this.coursesService.update(id, dto);
   }
 

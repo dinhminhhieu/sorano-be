@@ -12,7 +12,12 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { SpeakingPromptsService } from './speaking-prompts.service';
 import { CreateSpeakingPromptDto } from './dto/create-speaking-prompt.dto';
 import { UpdateSpeakingPromptDto } from './dto/update-speaking-prompt.dto';
@@ -37,6 +42,10 @@ export class SpeakingPromptsAdminController {
 
   @Get()
   @ApiOperation({ summary: '[ADMIN] Lấy toàn bộ speaking prompt' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'difficulty', required: false, type: Number })
   @ApiPaginatedResponse(SpeakingPromptDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -63,10 +72,7 @@ export class SpeakingPromptsAdminController {
   @Post()
   @ApiOperation({ summary: '[ADMIN] Tạo speaking prompt mới' })
   @ApiSuccessResponse(SpeakingPromptDto, { status: HttpStatus.CREATED })
-  create(
-    @Body() dto: CreateSpeakingPromptDto,
-    @CurrentUser() user: AppUser,
-  ) {
+  create(@Body() dto: CreateSpeakingPromptDto, @CurrentUser() user: AppUser) {
     return this.speakingPromptsService.create(dto, user.id);
   }
 

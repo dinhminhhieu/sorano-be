@@ -12,7 +12,12 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { AccentType } from '@prisma/client';
 import { ListeningTracksService } from './listening-tracks.service';
 import { CreateListeningTrackDto } from './dto/create-listening-track.dto';
@@ -38,6 +43,12 @@ export class ListeningTracksAdminController {
 
   @Get()
   @ApiOperation({ summary: '[ADMIN] Lấy toàn bộ listening track' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'levelId', required: false, type: String })
+  @ApiQuery({ name: 'topicId', required: false, type: String })
+  @ApiQuery({ name: 'accent', required: false, enum: AccentType })
   @ApiPaginatedResponse(ListeningTrackDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -67,10 +78,7 @@ export class ListeningTracksAdminController {
   @Post()
   @ApiOperation({ summary: '[ADMIN] Tạo listening track mới' })
   @ApiSuccessResponse(ListeningTrackDto, { status: HttpStatus.CREATED })
-  create(
-    @Body() dto: CreateListeningTrackDto,
-    @CurrentUser() user: AppUser,
-  ) {
+  create(@Body() dto: CreateListeningTrackDto, @CurrentUser() user: AppUser) {
     return this.listeningTracksService.create(dto, user.id);
   }
 

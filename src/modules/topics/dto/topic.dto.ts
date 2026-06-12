@@ -16,7 +16,7 @@ export class TopicDto {
   @ApiProperty({ example: '' })
   imageUrl: string;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ example: '' })
   description: string | null;
 
   @ApiProperty({ example: 0 })

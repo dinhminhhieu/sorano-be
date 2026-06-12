@@ -20,7 +20,6 @@ export class CreateListeningTrackDto {
   title: string;
 
   @ApiProperty({ example: 'https://res.cloudinary.com/.../track.mp3' })
-  @IsUrl()
   audioUrl: string;
 
   @ApiPropertyOptional({ example: 'Full transcript text...' })
@@ -33,14 +32,14 @@ export class CreateListeningTrackDto {
   @IsString()
   translation?: string;
 
-  @ApiPropertyOptional({ example: 'https://res.cloudinary.com/.../subtitle.vtt' })
+  @ApiPropertyOptional({
+    example: 'https://res.cloudinary.com/.../subtitle.vtt',
+  })
   @IsOptional()
-  @IsUrl()
   subtitleUrl?: string;
 
   @ApiPropertyOptional({ example: 'https://res.cloudinary.com/.../cover.png' })
   @IsOptional()
-  @IsUrl()
   imageUrl?: string;
 
   @ApiPropertyOptional({ example: 0, default: 0, description: 'Giây' })

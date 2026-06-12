@@ -2,7 +2,6 @@ import {
   IsInt,
   IsOptional,
   IsString,
-  IsUrl,
   Matches,
   MaxLength,
   Min,
@@ -11,7 +10,10 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 
 export class CreateGrammarCategoryDto {
-  @ApiProperty({ example: 'Verb Tenses', description: 'Tên category, duy nhất' })
+  @ApiProperty({
+    example: 'Verb Tenses',
+    description: 'Tên category, duy nhất',
+  })
   @IsString()
   @MaxLength(120)
   @Transform(({ value }) => value?.trim())
@@ -34,9 +36,10 @@ export class CreateGrammarCategoryDto {
   @IsString()
   description?: string;
 
-  @ApiPropertyOptional({ example: 'https://res.cloudinary.com/.../verb-tenses.png' })
+  @ApiPropertyOptional({
+    example: 'https://res.cloudinary.com/.../verb-tenses.png',
+  })
   @IsOptional()
-  @IsUrl()
   iconUrl?: string;
 
   @ApiPropertyOptional({ example: 0, default: 0 })

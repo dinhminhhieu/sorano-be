@@ -22,7 +22,7 @@ export class WritingPromptsService {
     });
   }
 
-  // ADMIN: toàn bộ prompt
+  // ADMIN: toàn bộ prompt chưa xoá mềm
   async findAll(
     page = 1,
     limit = 20,
@@ -31,6 +31,7 @@ export class WritingPromptsService {
     difficulty?: number,
   ) {
     const where: Prisma.WritingPromptWhereInput = {
+      isDeleted: false,
       ...(search ? { title: { contains: search, mode: 'insensitive' } } : {}),
       ...(type ? { type } : {}),
       ...(difficulty ? { difficulty } : {}),

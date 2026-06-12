@@ -13,7 +13,12 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { BannersService } from './banners.service';
 import { CreateBannerDto } from './dto/create-banner.dto';
 import { UpdateBannerDto } from './dto/update-banner.dto';
@@ -36,13 +41,18 @@ export class BannersAdminController {
 
   @Get()
   @ApiOperation({ summary: '[ADMIN] Danh sách banner (filter optional)' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'position', required: false, type: String })
+  @ApiQuery({ name: 'isActive', required: false, type: Boolean })
   @ApiPaginatedResponse(BannerDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
     @Query('search') search?: string,
     @Query('position') position?: string,
-    @Query('isActive', new DefaultValuePipe(false), ParseBoolPipe)
+    @Query('isActive', new ParseBoolPipe({ optional: true }))
     isActive?: boolean,
   ) {
     return this.bannersService.findAll(page, limit, search, position, isActive);
@@ -65,10 +75,7 @@ export class BannersAdminController {
   @Patch(':id')
   @ApiOperation({ summary: '[ADMIN] Cập nhật banner' })
   @ApiSuccessResponse(BannerDto)
-  update(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateBannerDto,
-  ) {
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateBannerDto) {
     return this.bannersService.update(id, dto);
   }
 

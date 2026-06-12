@@ -2,7 +2,6 @@ import {
   IsBoolean,
   IsEnum,
   IsInt,
-  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -38,10 +37,13 @@ export class CreateTestDto {
 
   @ApiPropertyOptional({ example: 'https://res.cloudinary.com/.../toeic.png' })
   @IsOptional()
-  @IsUrl()
   thumbnailUrl?: string;
 
-  @ApiProperty({ enum: TestType, enumName: 'TestType', example: TestType.TOEIC })
+  @ApiProperty({
+    enum: TestType,
+    enumName: 'TestType',
+    example: TestType.TOEIC,
+  })
   @IsEnum(TestType)
   type: TestType;
 
@@ -109,18 +111,13 @@ export class CreateTestDto {
   shuffleQuestions?: boolean;
 
   @ApiPropertyOptional({
+    format: 'uuid',
     description:
-      'Rule chấm điểm chuẩn. TOEIC: { raw_to_scaled: { listening: [[raw,scaled],...], reading: [...] } }. IELTS: { band_table: { ... } }. PLACEMENT: { thresholds: [{minRaw, levelCefr}, ...] }',
-    example: {
-      thresholds: [
-        { minRaw: 0, levelCefr: 'A1' },
-        { minRaw: 10, levelCefr: 'A2' },
-      ],
-    },
+      'FK tới OverallAggregationRule — rule gộp điểm các Section thành điểm tổng (SUM/AVG_ROUND_IELTS/CEFR_FROM_RAW...)',
   })
   @IsOptional()
-  @IsObject({ each: false })
-  scoringConfig?: unknown;
+  @IsUUID()
+  aggregationRuleId?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()

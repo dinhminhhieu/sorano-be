@@ -54,13 +54,17 @@ export class AnnouncementsService {
   }
 
   async findById(id: string) {
-    return this.cache.getOrSet(`${CACHE_NS}:byId:${id}`, CACHE_TTL, async () => {
-      const a = await this.prisma.announcement.findUnique({ where: { id } });
-      if (!a) {
-        throw new NotFoundException('Announcement không tồn tại');
-      }
-      return a;
-    });
+    return this.cache.getOrSet(
+      `${CACHE_NS}:byId:${id}`,
+      CACHE_TTL,
+      async () => {
+        const a = await this.prisma.announcement.findUnique({ where: { id } });
+        if (!a) {
+          throw new NotFoundException('Announcement không tồn tại');
+        }
+        return a;
+      },
+    );
   }
 
   async create(dto: CreateAnnouncementDto, createdBy?: string) {

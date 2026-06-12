@@ -43,7 +43,10 @@ export class CreateMeaningDto {
   @Min(0)
   order?: number;
 
-  @ApiProperty({ type: [CreateDefinitionDto], description: 'Tối thiểu 1 định nghĩa' })
+  @ApiProperty({
+    type: [CreateDefinitionDto],
+    description: 'Tối thiểu 1 định nghĩa',
+  })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => CreateDefinitionDto)

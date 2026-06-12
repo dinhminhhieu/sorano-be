@@ -8,7 +8,12 @@ import {
   ParseUUIDPipe,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { SkillType } from '@prisma/client';
 import { CoursesService } from './courses.service';
 import { CourseDto } from './dto/course.dto';
@@ -25,6 +30,12 @@ export class CoursesController {
 
   @Get()
   @ApiOperation({ summary: 'Danh sách course đang published' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'levelId', required: false, type: String })
+  @ApiQuery({ name: 'skill', required: false, enum: SkillType })
+  @ApiQuery({ name: 'isFeatured', required: false, type: Boolean })
   @ApiPaginatedResponse(CourseDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,

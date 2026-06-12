@@ -22,6 +22,7 @@ export class TestsService {
     isPublished?: boolean,
   ) {
     const where: Prisma.TestWhereInput = {
+      isDeleted: false,
       ...(search
         ? {
             OR: [
@@ -69,7 +70,6 @@ export class TestsService {
       return await this.prisma.test.create({
         data: {
           ...dto,
-          scoringConfig: dto.scoringConfig as Prisma.InputJsonValue | undefined,
           publishedAt: dto.isPublished ? new Date() : null,
           createdBy,
         },
@@ -87,7 +87,6 @@ export class TestsService {
         where: { id },
         data: {
           ...dto,
-          scoringConfig: dto.scoringConfig as Prisma.InputJsonValue | undefined,
           // Set publishedAt khi chuyển isPublished từ false → true lần đầu
           publishedAt:
             dto.isPublished === true && !existing.publishedAt

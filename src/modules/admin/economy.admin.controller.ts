@@ -11,7 +11,12 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { EconomyService } from './economy.service';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { Role } from 'src/common/constants/roles.constant';
@@ -41,6 +46,12 @@ export class EconomyAdminController {
   @ApiOperation({
     summary: '[ADMIN] Danh sách giao dịch coin (filter userId/reason/date)',
   })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'userId', required: false, type: String })
+  @ApiQuery({ name: 'reason', required: false, type: String })
+  @ApiQuery({ name: 'from', required: false, type: String })
+  @ApiQuery({ name: 'to', required: false, type: String })
   @ApiPaginatedResponse(CoinTransactionDto)
   findCoinTransactions(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -64,6 +75,11 @@ export class EconomyAdminController {
   @ApiOperation({
     summary: '[ADMIN] Danh sách XP → coin redemption (filter userId/date)',
   })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'userId', required: false, type: String })
+  @ApiQuery({ name: 'from', required: false, type: String })
+  @ApiQuery({ name: 'to', required: false, type: String })
   @ApiPaginatedResponse(XPRedemptionDto)
   findXpRedemptions(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -85,6 +101,10 @@ export class EconomyAdminController {
   @ApiOperation({
     summary: '[ADMIN] Danh sách user đã mở khoá test (filter userId/testId)',
   })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'userId', required: false, type: String })
+  @ApiQuery({ name: 'testId', required: false, type: String })
   @ApiPaginatedResponse(TestUnlockDto)
   findTestUnlocks(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,

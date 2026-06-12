@@ -29,10 +29,12 @@ export class CreateUnitDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUrl()
   imageUrl?: string;
 
-  @ApiProperty({ example: 0, description: 'Thứ tự trong course, unique theo courseId' })
+  @ApiProperty({
+    example: 0,
+    description: 'Thứ tự trong course, unique theo courseId',
+  })
   @Type(() => Number)
   @IsInt()
   @Min(0)

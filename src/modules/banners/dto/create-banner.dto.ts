@@ -19,12 +19,12 @@ export class CreateBannerDto {
   title: string;
 
   @ApiProperty({ example: 'https://res.cloudinary.com/.../banner.png' })
-  @IsUrl()
   imageUrl: string;
 
-  @ApiPropertyOptional({ example: 'https://res.cloudinary.com/.../banner-mobile.png' })
+  @ApiPropertyOptional({
+    example: 'https://res.cloudinary.com/.../banner-mobile.png',
+  })
   @IsOptional()
-  @IsUrl()
   mobileImageUrl?: string;
 
   @ApiPropertyOptional({ example: 'Giảm 50% tất cả khoá học mùa hè' })

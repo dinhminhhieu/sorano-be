@@ -42,11 +42,12 @@ Tóm tắt các nhóm model trong `schema.prisma`. Mục đích: AI Assistant đ
 
 - **ReadingPassage** — bài đọc với `content`, `translation`, `wordCount`, optional `audioUrl` (đọc kèm).
 - **ListeningTrack** — audio + transcript + subtitle. Có `accent`, `speakerCount`.
-- **SpeakingPrompt** — đề bài speaking với `maxDuration/minDuration`, `context` (interview, cafe...).
-- **SpeakingAttempt** — bài nộp: `audioUrl`, `transcript` (STT), 4 score (`pronunciationScore/fluencyScore/accuracyScore/overallScore`), `aiAnalysis` JSON.
-- **WritingPrompt** — đề writing với `type` (essay/email/letter/report), `minWords/maxWords`, `timeLimit`.
-- **WritingSubmission** — bài nộp với `wordCount`, `timeSpent`, `isDraft`, `score`.
-- **WritingFeedback** — feedback (AI hoặc reviewer). 4 band IELTS (`taskAchievement/coherenceCohesion/lexicalResource/grammarAccuracy`) + `corrections` JSON.
+- **SpeakingPrompt** — đề bài speaking với `maxDuration/minDuration`, `context` (interview, cafe...). Có `defaultRubricVersionId` (named relation `SpeakingPromptDefaultRubric`) để chỉ định rubric chấm mặc định khi dùng standalone — có thể bị `TestSection` override khi prompt đó nằm trong đề thi.
+- **AudioSubmission** — bài nộp speaking (thay thế `SpeakingAttempt` cũ). **Polymorphic dual FK:** đúng 1 trong (`speakingPromptId`, `questionId`) NOT NULL — `speakingPromptId` khi làm prompt standalone, `questionId` khi trả lời câu SPEAKING_* trong test. Optional `testAttemptId` để link về lượt thi. Chỉ chứa data attempt (`audioUrl`, `transcript` STT, `duration`); **điểm số không lưu ở đây** — đã chuyển hết sang `GradingSession` (xem Section 8).
+- **WritingPrompt** — đề writing với `type` (essay/email/letter/report), `minWords/maxWords`, `timeLimit`. Có `defaultRubricVersionId` (named relation `WritingPromptDefaultRubric`) cho rubric chấm mặc định.
+- **WritingSubmission** — bài nộp writing. **Polymorphic dual FK:** đúng 1 trong (`promptId`, `questionId`) NOT NULL — `promptId` khi làm prompt standalone, `questionId` khi trả lời câu ESSAY trong test. Optional `testAttemptId`. Trường: `content`, `wordCount`, `timeSpent`, `isDraft`. **Không có cột `score`** — điểm số tách hẳn sang `GradingSession`.
+
+> **Đã xoá:** `SpeakingAttempt` (thay bằng `AudioSubmission` + `GradingSession`) và `WritingFeedback` (toàn bộ field như `taskAchievement/coherenceCohesion/lexicalResource/grammarAccuracy/comment/corrections/suggestions` đã được hấp thụ vào `GradingSession` + `CriterionScore`).
 
 ## 6. Exercise & Question (Generic)
 
@@ -54,16 +55,54 @@ Tóm tắt các nhóm model trong `schema.prisma`. Mục đích: AI Assistant đ
 - **Question** — câu hỏi đa dạng `type` (MULTIPLE_CHOICE, FILL_BLANK, MATCHING, ORDERING, WORD_ARRANGEMENT, DRAG_DROP, PRONUNCIATION, ...). Có `correctAnswer` (cho fill_blank/short_answer), `metadata` JSON (matching pairs...).
 - **QuestionOption** — option của question. `isCorrect` đánh dấu đáp án đúng.
 - **ExerciseAttempt** — lần làm bài: `status`, `score`, `isPassed`, `timeSpent`.
-- **UserAnswer** — bản ghi answer cho từng question. Dùng được cho cả Exercise và Test (qua `exerciseAttemptId` HOẶC `testAttemptId`). `selectedOptionIds` cho MCQ, `answerText` cho fill/short, `audioAnswerUrl` cho speaking.
+- **UserAnswer** — entry point **universal** cho answer của mọi loại question. Dùng được cho cả Exercise và Test (qua `exerciseAttemptId` HOẶC `testAttemptId`). Convention theo `Question.type`:
+  - MCQ (MULTIPLE_CHOICE/MULTIPLE_SELECT/IMAGE_CHOICE/...) → `selectedOptionIds[]`
+  - FILL_BLANK / SHORT_ANSWER / WORD_ARRANGEMENT → `answerText`
+  - ESSAY → tạo `WritingSubmission` trước, rồi link qua `writingSubmissionId` (unique 1-1)
+  - SPEAKING_* / PRONUNCIATION → tạo `AudioSubmission` trước, rồi link qua `audioSubmissionId` (unique 1-1)
+  - MATCHING / DRAG_DROP → `metadata` JSON (zone mapping, matching pairs...)
+  - **Không còn** cột `audioAnswerUrl` (đã move vào `AudioSubmission.audioUrl`). AI scoring (pronunciation/fluency/accuracy) cũng không còn trong `metadata` — đã chuyển sang `GradingSession`.
 
 ## 7. Test / Exam (TOEIC, IELTS, Placement)
 
-- **Test** — đề thi. `type` (PLACEMENT/TOEIC/IELTS/TOEFL/CAMBRIDGE/MOCK/PRACTICE), `durationMinutes`, `attemptLimit`.
-- **TestSection** — phần của test (Part 1, Listening, ...). Có `skill`, `durationMinutes`, instructions.
-- **TestAttempt** — lượt thi user. Lưu `scaledScore` (TOEIC 990, IELTS 9.0) và `levelResult` (CEFR cho placement test).
-- **TestSectionResult** — kết quả theo từng section.
+- **Test** — đề thi. `type` (PLACEMENT/TOEIC/IELTS/TOEFL/CAMBRIDGE/MOCK/PRACTICE), `durationMinutes`, `attemptLimit`. **Không còn cột `scoringConfig` JSON** — thay bằng `aggregationRuleId` trỏ tới `OverallAggregationRule` (rule gộp điểm các section thành điểm tổng).
+- **TestSection** — phần của test (Part 1, Listening, ...). Có `skill`, `durationMinutes`, `instructions`. **Homogeneous scoring constraint:** 1 section thuần 1 chế độ chấm — field `scoringMode` (AUTO_CONVERSION | RUBRIC_BASED):
+  - `AUTO_CONVERSION` → trỏ `conversionTableId` (bảng raw→scaled cho L/R)
+  - `RUBRIC_BASED` → trỏ `rubricVersionId` (named relation `TestSectionRubric`, snapshot rubric chấm tự luận S/W)
+- **TestAttempt** — lượt thi user. Lưu `scaledScore` (TOEIC 990, IELTS 9.0) và `levelResult` (CEFR cho placement test). Có inverse relations tới `writingSubmissions`, `audioSubmissions`, `gradingSessions` để service aggregate điểm phần tự luận về `TestSectionResult`. Logic chuyển `SUBMITTED → GRADED` xử lý ở service layer (chỉ khi mọi `GradingSession` của attempt đã complete).
+- **TestSectionResult** — kết quả theo từng section. `score`/`maxScore` được snapshot tại thời điểm submit — **không tính lại** khi `SectionConversionTable` hoặc rubric thay đổi sau này.
 
-## 8. Gamification
+## 8. Test Scoring (Score Conversion + Rubric + Grading)
+
+Tách rời 2 cơ chế chấm điểm trong hệ thống Test/Exam:
+- **Module 1 (Score Conversion):** dành cho trắc nghiệm (L/R) — quy đổi raw → scaled qua bảng ánh xạ.
+- **Module 2 (Rubric):** dành cho tự luận (S/W) — chấm theo tiêu chí động bởi AI hoặc Teacher.
+Mọi phiên chấm tự luận đều đi qua `GradingSession` (thay thế hoàn toàn `WritingFeedback` cũ).
+
+### Module 1 — Score Conversion
+
+- **SectionConversionTable** — bảng quy đổi raw → scaled cho 1 phần thi cụ thể. Vd: "TOEIC Listening 2023", "IELTS Reading Academic". Field: `name`, `resultType` (NUMBER/BAND/CEFR_LEVEL), optional `skill` filter. 1 bảng có thể được nhiều `TestSection` dùng chung.
+- **SectionConversionRule** — 1 dòng trong bảng quy đổi: range `[rawMin, rawMax]` ánh xạ tới `resultValue` (lưu dạng string để cover số/band/CEFR). Vd:
+  - IELTS Reading: `(39, 40) → "9.0"`, `(37, 38) → "8.5"`
+  - TOEIC Listening: `(0, 5) → "5"`, `(6, 7) → "10"`
+  - Placement: `(0, 10) → "A1"`, `(11, 20) → "A2"`
+- **OverallAggregationRule** — rule gộp điểm các section thành điểm tổng của Test. Gắn vào `Test.aggregationRuleId`. Field `method`: `SUM` (TOEIC: L+R), `AVG_ROUND_IELTS` (IELTS: avg → round 0.5), `CEFR_FROM_RAW` (Placement: thresholds → CEFR), `AVG`, `MAX`, hoặc `CUSTOM` (đọc formula từ `config` JSON).
+
+### Module 2 — Rubric (versioned)
+
+- **Rubric** — logical entity ổn định, **không** chứa criteria cụ thể. Vd: "IELTS Writing Task 2", "TOEIC Speaking", "Custom Essay Grade". Field `applicableSkill` (WRITING/SPEAKING/BOTH) để filter UI khi admin gắn rubric vào prompt/section.
+- **RubricVersion** — **snapshot immutable** của rubric tại 1 lần publish. Sửa rubric = tạo version mới (qua `Rubric.versions[]`), version cũ giữ nguyên. Field: `version` (Int, unique theo rubric), `aggregationMethod` (AVG/WEIGHTED_AVG/SUM — cách gộp `CriterionScore` thành `overallScore`), `isPublished`, `publishedAt`, `changeLog`. `WritingPrompt`/`SpeakingPrompt` link default version qua named relations; `TestSection` có thể override qua `TestSectionRubric`.
+- **RubricCriterion** — 1 tiêu chí trong 1 version. Field: `code` (vd "TASK_ACHIEVEMENT", "PRONUNCIATION"), `name`, `description`, `minScore/maxScore/step` (vd IELTS: 0–9 step 0.5; TOEIC Speaking pronunciation: 0–3 step 1), `weight` (chỉ dùng khi `aggregationMethod=WEIGHTED_AVG`). Unique `(versionId, code)`.
+
+### Grading — phiên chấm thực tế
+
+- **GradingSession** — 1 phiên chấm 1 submission theo 1 rubric version. **Polymorphic dual FK:** đúng 1 trong (`writingSubmissionId`, `audioSubmissionId`) NOT NULL. Snapshot `rubricVersionId` (`onDelete: Restrict`) để điểm cũ không bị ảnh hưởng khi rubric đổi. **Hấp thụ toàn bộ `WritingFeedback` cũ:** `overallScore`, `comment`, `corrections` JSON, `suggestions`, `reviewerId` (named relation `GradingReviewer` về `User`). Field thêm:
+  - `graderType` (AI/HUMAN), `aiModel` (tên model AI nếu graderType=AI)
+  - `isPrimary` Boolean — đánh dấu phiên chấm official khi 1 submission có nhiều phiên (vd AI nháp trước → Teacher chính thức đè lên). App-level enforce: 1 submission chỉ 1 primary tại 1 thời điểm.
+  - `testAttemptId` (nullable) — nếu submission thuộc test, link để service dễ aggregate điểm về `TestSectionResult`.
+- **CriterionScore** — điểm chi tiết của 1 criterion trong 1 grading session. Unique `(gradingSessionId, rubricCriterionId)`. `score` Float — validate theo `RubricCriterion.minScore/maxScore/step` ở app level (Prisma không enforce range).
+
+## 9. Gamification
 
 - **UserStats** — counter tổng hợp 1-1 với User. XP (`totalXp/weeklyXp/monthlyXp`), gamification level, `coins/gems/hearts` (kèm `heartsRefillAt`), `currentStreak/longestStreak`, `streakFreezes`.
 - **XPTransaction** — log mỗi lần cộng XP. `source` enum (LESSON_COMPLETE, EXERCISE_COMPLETE, TEST_COMPLETE, DAILY_GOAL, STREAK_BONUS, ACHIEVEMENT, REFERRAL, ADMIN_ADJUST, PURCHASE, REVIEW_VOCAB).
@@ -72,7 +111,7 @@ Tóm tắt các nhóm model trong `schema.prisma`. Mục đích: AI Assistant đ
 - **StreakLog** — log theo ngày (`@@unique([userId, date])`). `isFrozen` cho ngày dùng freeze.
 - **StudySession** — phiên học, đo `duration`, `xpEarned`.
 
-## 9. Social (Review / Comment / Reaction / Post / Follow)
+## 10. Social (Review / Comment / Reaction / Post / Follow)
 
 - **Review** — đánh giá course (1-5 sao). Unique per `(userId, courseId)`.
 - **Comment** — bình luận polymorphic qua `(targetType, targetId)`. `targetType` enum: LESSON/COURSE/POST/VOCABULARY/GRAMMAR/WRITING_SUBMISSION. Hỗ trợ reply qua `parentId`. Có relation đặc biệt `Comment_lesson_fkey` map về Lesson (chỉ work khi targetType=LESSON; FK NoAction để Prisma không enforce với target khác).
@@ -80,23 +119,23 @@ Tóm tắt các nhóm model trong `schema.prisma`. Mục đích: AI Assistant đ
 - **Post** — bài viết user-generated trong community.
 - **Follow** — quan hệ follower↔following (User self-relation).
 
-## 10. Notification
+## 11. Notification
 
 - **Notification** — thông báo gửi đến 1 user. `type` enum (SYSTEM/REMINDER/ACHIEVEMENT/STREAK/COURSE/COMMENT/PROMOTION/ANNOUNCEMENT/AI_FEEDBACK), `data` JSON (deeplink/params).
 - **NotificationSetting** — cài đặt 1-1 với User: bật/tắt từng kênh, `reminderTime`, `quietHoursStart/End`.
 - **DeviceToken** — push token FCM/APNs theo `platform` (IOS/ANDROID/WEB).
 
-## 11. AI Tutor
+## 12. AI Tutor
 
 - **AIConversation** — phiên chat AI. `type` (TUTOR/ROLEPLAY/TRANSLATION/GRAMMAR_CHECK/PRONUNCIATION_COACH/WRITING_REVIEW), `context` (system prompt), `scenario`.
 - **AIMessage** — message trong conversation. `role` (USER/ASSISTANT/SYSTEM), `tokensUsed`, `model`, `correction` JSON (sửa lỗi nếu là user msg).
 - **AIUsage** — log token usage / cost theo `feature` + `model`.
 
-## 12. Media
+## 13. Media
 
 - **Media** — bảng generic cho upload (image/audio/video/document/subtitle). Lưu `storage` (s3/supabase/cloudinary), `bucket`, `path`, metadata kích thước/thời lượng.
 
-## 13. Admin / System
+## 14. Admin / System
 
 - **AuditLog** — log action của admin (action, method, endpoint, statusCode, ipAddress, userAgent, metadata JSON).
 - **SystemSetting** — key-value setting toàn hệ thống. `isPublic` quyết định client có đọc được không.
@@ -114,7 +153,13 @@ Tóm tắt các nhóm model trong `schema.prisma`. Mục đích: AI Assistant đ
 1. **Soft delete:** dùng `isDeleted=true` + `deletedAt`. KHÔNG dùng `prisma.<model>.delete()` trừ khi user explicit yêu cầu hard delete.
 2. **`status: Boolean`** trên content model nghĩa là enabled/disabled (publish gate). Khác với `isDeleted`.
 3. **Polymorphic relations** (Comment/Reaction): tránh dùng Prisma include trực tiếp tới `target` — phải switch theo `targetType` ở service layer.
-4. **`UserAnswer`** dùng chung cho Exercise và Test — luôn check 1 trong 2 FK (`exerciseAttemptId` hoặc `testAttemptId`) có giá trị khi tạo bản ghi.
+4. **`UserAnswer`** dùng chung cho Exercise và Test — luôn check 1 trong 2 FK (`exerciseAttemptId` hoặc `testAttemptId`) có giá trị khi tạo bản ghi. Với ESSAY/SPEAKING_*: tạo `WritingSubmission`/`AudioSubmission` trước rồi link qua FK 1-1 (`writingSubmissionId @unique` / `audioSubmissionId @unique`) — không lưu text/audio trực tiếp trong UserAnswer.
 5. **Counter cache** (UserStats, Course.enrollmentCount, Comment.likeCount, ...): cập nhật trong transaction cùng action chính, hoặc dùng background job — không tin tưởng giá trị nếu chưa migrate.
 6. **CEFR vs Gamification Level**: User có 2 khái niệm level — `User.levelId` (CEFR A1..C2) và `UserStats.currentLevel` (level XP từ 1 trở lên). Đừng nhầm.
 7. **Subscription & Payment đã bị gỡ bỏ** khỏi schema. Course không còn `type/price/currency` (mọi khoá là miễn phí). `XPSource.PURCHASE` vẫn còn enum value nhưng chưa flow nào dùng — giữ để mở rộng tương lai.
+8. **Polymorphic dual-FK pattern** áp dụng cho 3 entity: `WritingSubmission` (`promptId`/`questionId`), `AudioSubmission` (`speakingPromptId`/`questionId`), `GradingSession` (`writingSubmissionId`/`audioSubmissionId`). Quy ước: **đúng 1 trong 2 FK NOT NULL** — Prisma không enforce, phải validate ở service layer hoặc thêm CHECK constraint trong migration: `CHECK ((colA IS NOT NULL) <> (colB IS NOT NULL))`.
+9. **Rubric versioning (immutable):** không sửa trực tiếp `RubricVersion` đã publish. Cần đổi criteria → tạo version mới qua `Rubric.versions[]`. `GradingSession` luôn snapshot `rubricVersionId` (`onDelete: Restrict`) — bài chấm cũ không bị ảnh hưởng khi rubric update.
+10. **Score snapshot:** điểm trong `TestAttempt.scaledScore`, `TestSectionResult.score`, `GradingSession.overallScore`, `CriterionScore.score` đều là snapshot tại thời điểm submit/chấm. **Không tính lại** khi `SectionConversionTable` hoặc rubric thay đổi sau này (trừ khi có nghiệp vụ phúc khảo/chấm lại đặc biệt).
+11. **Homogeneous TestSection:** 1 `TestSection` chỉ 1 `scoringMode` (AUTO_CONVERSION hoặc RUBRIC_BASED), **không mix** MC + tự luận trong cùng section. Service dựa vào `scoringMode` để biết dùng `conversionTable` hay `rubricVersion`. Khi seed/admin tạo test phải đảm bảo tất cả `Question` trong section đó cùng loại scoring.
+12. **Async grading state transition:** Test có RUBRIC_BASED section → `TestAttempt.status` chỉ chuyển `SUBMITTED → GRADED` khi tất cả `GradingSession` của attempt complete. Logic này xử lý ở service layer (hook sau khi GradingSession update primary), schema enum `AttemptStatus` không enforce.
+13. **AI scoring đã rời khỏi UserAnswer.metadata:** trước đây `UserAnswer.metadata` lưu cả pronunciation/fluency/accuracy/STT transcript cho SPEAKING. Sau refactor, `metadata` **chỉ còn** structural data cho MATCHING/DRAG_DROP. AI scoring → `GradingSession` + `CriterionScore`, STT transcript → `AudioSubmission.transcript`.

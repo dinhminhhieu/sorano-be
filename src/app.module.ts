@@ -38,6 +38,17 @@ import { BannersModule } from './modules/banners/banners.module';
 import { AnnouncementsModule } from './modules/announcements/announcements.module';
 import { FaqsModule } from './modules/faqs/faqs.module';
 import { AppVersionsModule } from './modules/app-versions/app-versions.module';
+import { OverallAggregationRulesModule } from './modules/overall-aggregation-rules/overall-aggregation-rules.module';
+import { ScoreConversionTablesModule } from './modules/score-conversion-tables/score-conversion-tables.module';
+import { RubricsModule } from './modules/rubrics/rubrics.module';
+import { AudioSubmissionsModule } from './modules/audio-submissions/audio-submissions.module';
+import { GradingSessionsModule } from './modules/grading-sessions/grading-sessions.module';
+import { EnrollmentsModule } from './modules/enrollments/enrollments.module';
+import { LessonProgressModule } from './modules/lesson-progress/lesson-progress.module';
+import { GrammarProgressModule } from './modules/grammar-progress/grammar-progress.module';
+import { ExerciseAttemptsModule } from './modules/exercise-attempts/exercise-attempts.module';
+import { WritingSubmissionsModule } from './modules/writing-submissions/writing-submissions.module';
+import { TestAttemptsModule } from './modules/test-attempts/test-attempts.module';
 
 // Global providers
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
@@ -106,6 +117,19 @@ import { RedisService } from './redis/redis.service';
     AnnouncementsModule,
     FaqsModule,
     AppVersionsModule,
+    OverallAggregationRulesModule,
+    ScoreConversionTablesModule,
+    RubricsModule,
+    AudioSubmissionsModule,
+    GradingSessionsModule,
+
+    // Client learning flow
+    EnrollmentsModule,
+    LessonProgressModule,
+    GrammarProgressModule,
+    ExerciseAttemptsModule,
+    WritingSubmissionsModule,
+    TestAttemptsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

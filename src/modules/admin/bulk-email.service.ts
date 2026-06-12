@@ -72,13 +72,7 @@ export class BulkEmailService {
     page?: number;
     limit?: number;
   }) {
-    const {
-      batchId,
-      recipientUserId,
-      status,
-      page = 1,
-      limit = 50,
-    } = filters;
+    const { batchId, recipientUserId, status, page = 1, limit = 50 } = filters;
     const where: Prisma.EmailLogWhereInput = {
       ...(batchId && { batchId }),
       ...(recipientUserId && { recipientUserId }),

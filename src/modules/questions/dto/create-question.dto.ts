@@ -20,7 +20,8 @@ import { CreateQuestionOptionDto } from './create-question-option.dto';
 export class CreateQuestionDto {
   @ApiPropertyOptional({
     format: 'uuid',
-    description: 'Gắn vào Exercise. Phải chỉ định 1 trong exerciseId/testSectionId',
+    description:
+      'Gắn vào Exercise. Phải chỉ định 1 trong exerciseId/testSectionId',
   })
   @IsOptional()
   @IsUUID()
@@ -56,17 +57,14 @@ export class CreateQuestionDto {
 
   @ApiPropertyOptional({ example: 'https://res.cloudinary.com/.../q.png' })
   @IsOptional()
-  @IsUrl()
   imageUrl?: string;
 
   @ApiPropertyOptional({ example: 'https://res.cloudinary.com/.../q.mp3' })
   @IsOptional()
-  @IsUrl()
   audioUrl?: string;
 
   @ApiPropertyOptional({ example: 'https://res.cloudinary.com/.../q.mp4' })
   @IsOptional()
-  @IsUrl()
   videoUrl?: string;
 
   @ApiPropertyOptional({ example: 'Bắt đầu bằng chữ P...' })

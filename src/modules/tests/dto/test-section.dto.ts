@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { SkillType } from '@prisma/client';
+import { ScoringMode, SkillType } from '@prisma/client';
 
 /**
  * Response shape của TestSection. Khớp với Prisma model `TestSection`.
@@ -41,4 +41,17 @@ export class TestSectionDto {
 
   @ApiProperty({ example: false })
   shuffleQuestions: boolean;
+
+  @ApiProperty({
+    enum: ScoringMode,
+    enumName: 'ScoringMode',
+    example: ScoringMode.AUTO_CONVERSION,
+  })
+  scoringMode: ScoringMode;
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  conversionTableId: string | null;
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  rubricVersionId: string | null;
 }

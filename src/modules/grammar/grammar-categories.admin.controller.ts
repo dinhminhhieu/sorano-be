@@ -6,17 +6,33 @@ import {
   Get,
   HttpStatus,
   Param,
+  ParseFilePipeBuilder,
   ParseIntPipe,
   ParseUUIDPipe,
   Patch,
   Post,
   Query,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import 'multer'; // load type augmentation cho Express.Multer.File
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { GrammarCategoriesService } from './grammar-categories.service';
 import { CreateGrammarCategoryDto } from './dto/create-grammar-category.dto';
 import { UpdateGrammarCategoryDto } from './dto/update-grammar-category.dto';
 import { GrammarCategoryDto } from './dto/grammar-category.dto';
+import {
+  ImportGrammarCategoriesDto,
+  ImportGrammarCategoryResultDto,
+} from './dto/import-grammar-categories.dto';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { Role } from 'src/common/constants/roles.constant';
@@ -37,6 +53,9 @@ export class GrammarCategoriesAdminController {
 
   @Get()
   @ApiOperation({ summary: '[ADMIN] Lấy toàn bộ grammar category' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'search', required: false, type: String })
   @ApiPaginatedResponse(GrammarCategoryDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -56,10 +75,7 @@ export class GrammarCategoriesAdminController {
   @Post()
   @ApiOperation({ summary: '[ADMIN] Tạo grammar category mới' })
   @ApiSuccessResponse(GrammarCategoryDto, { status: HttpStatus.CREATED })
-  create(
-    @Body() dto: CreateGrammarCategoryDto,
-    @CurrentUser() user: AppUser,
-  ) {
+  create(@Body() dto: CreateGrammarCategoryDto, @CurrentUser() user: AppUser) {
     return this.grammarCategoriesService.create(dto, user.id);
   }
 
@@ -78,5 +94,34 @@ export class GrammarCategoriesAdminController {
   @ApiSuccessResponse(GrammarCategoryDto)
   remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.grammarCategoriesService.remove(id);
+  }
+
+  @Post('import')
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ type: ImportGrammarCategoriesDto })
+  @ApiOperation({
+    summary:
+      '[ADMIN] Import grammar category từ file Excel (.xlsx). Mỗi row = 1 category.',
+    description:
+      'Cột bắt buộc: name, slug. Cột tuỳ chọn: description, order. ' +
+      'slug phải kebab-case; trùng name/slug sẽ bị skip (không ghi đè).',
+  })
+  @ApiSuccessResponse(ImportGrammarCategoryResultDto, {
+    status: HttpStatus.CREATED,
+  })
+  importExcel(
+    @UploadedFile(
+      new ParseFilePipeBuilder()
+        .addFileTypeValidator({
+          fileType: /\.(xlsx|xls)$|spreadsheetml|ms-excel/i,
+        })
+        .addMaxSizeValidator({ maxSize: 5 * 1024 * 1024 }) // 5MB
+        .build({ fileIsRequired: true }),
+    )
+    file: Express.Multer.File,
+    @CurrentUser() user: AppUser,
+  ) {
+    return this.grammarCategoriesService.importExcel(file, user.id);
   }
 }

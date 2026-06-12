@@ -26,14 +26,16 @@ export class CreateReadingPassageDto {
   @IsString()
   translation?: string;
 
-  @ApiPropertyOptional({ example: 'https://res.cloudinary.com/.../passage.mp3' })
+  @ApiPropertyOptional({
+    example: 'https://res.cloudinary.com/.../passage.mp3',
+  })
   @IsOptional()
-  @IsUrl()
   audioUrl?: string;
 
-  @ApiPropertyOptional({ example: 'https://res.cloudinary.com/.../passage.png' })
+  @ApiPropertyOptional({
+    example: 'https://res.cloudinary.com/.../passage.png',
+  })
   @IsOptional()
-  @IsUrl()
   imageUrl?: string;
 
   @ApiPropertyOptional({ example: 'BBC News 2023-04-01' })

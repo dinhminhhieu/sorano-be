@@ -179,8 +179,14 @@ export class EconomyService {
 
   async grantTestUnlock(userId: string, testId: string) {
     const [user, test] = await Promise.all([
-      this.prisma.user.findUnique({ where: { id: userId }, select: { id: true } }),
-      this.prisma.test.findUnique({ where: { id: testId }, select: { id: true } }),
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { id: true },
+      }),
+      this.prisma.test.findUnique({
+        where: { id: testId },
+        select: { id: true },
+      }),
     ]);
     if (!user) throw new NotFoundException('User không tồn tại');
     if (!test) throw new NotFoundException('Test không tồn tại');

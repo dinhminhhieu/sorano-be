@@ -35,7 +35,6 @@ export class CreateDefinitionDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUrl()
   exampleAudioUrl?: string;
 
   @ApiPropertyOptional({ example: 0, default: 0 })

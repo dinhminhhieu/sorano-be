@@ -1,10 +1,4 @@
-import {
-  Controller,
-  Get,
-  Param,
-  ParseUUIDPipe,
-  Query,
-} from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { GrammarLessonsService } from './grammar-lessons.service';
 import { GrammarLessonDto } from './dto/grammar-lesson.dto';
@@ -14,9 +8,7 @@ import { ApiSuccessResponse } from 'src/common/decorators/api-response.decorator
 @ApiBearerAuth()
 @Controller('grammar-lessons')
 export class GrammarLessonsController {
-  constructor(
-    private readonly grammarLessonsService: GrammarLessonsService,
-  ) {}
+  constructor(private readonly grammarLessonsService: GrammarLessonsService) {}
 
   @Get()
   @ApiOperation({

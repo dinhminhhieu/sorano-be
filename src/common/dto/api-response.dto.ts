@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 /**
  * Envelope chuẩn cho mọi response thành công.
@@ -10,6 +10,12 @@ export class ApiSuccessResponseDto<T = unknown> {
 
   @ApiProperty({ example: 200 })
   statusCode: number;
+
+  @ApiPropertyOptional({
+    example: 'Cập nhật dữ liệu thành công',
+    description: 'Thông điệp tóm tắt cho response thành công.',
+  })
+  message?: string;
 
   data: T;
 

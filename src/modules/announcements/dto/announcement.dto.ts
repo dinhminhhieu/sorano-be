@@ -15,13 +15,15 @@ export class AnnouncementDto {
 
   @ApiPropertyOptional({
     nullable: true,
-    description: 'info / warning / success / danger',
+    enum: ['info', 'warning', 'success', 'danger'],
+    example: 'info',
   })
   type: string | null;
 
   @ApiPropertyOptional({
     nullable: true,
-    description: 'all / premium / free',
+    enum: ['all', 'premium', 'free'],
+    example: 'all',
   })
   audience: string | null;
 

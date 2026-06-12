@@ -10,7 +10,12 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { TestSectionsService } from './test-sections.service';
 import { CreateTestSectionDto } from './dto/create-test-section.dto';
 import { UpdateTestSectionDto } from './dto/update-test-section.dto';
@@ -30,6 +35,7 @@ export class TestSectionsAdminController {
   @ApiOperation({
     summary: '[ADMIN] Lấy danh sách section theo testId (bắt buộc)',
   })
+  @ApiQuery({ name: 'testId', required: true, type: String })
   @ApiSuccessResponse(TestSectionDto, { isArray: true })
   findByTestId(@Query('testId', ParseUUIDPipe) testId: string) {
     return this.testSectionsService.findByTestId(testId);

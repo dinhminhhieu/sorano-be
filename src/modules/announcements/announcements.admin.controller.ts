@@ -13,7 +13,12 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { AnnouncementsService } from './announcements.service';
 import { CreateAnnouncementDto } from './dto/create-announcement.dto';
 import { UpdateAnnouncementDto } from './dto/update-announcement.dto';
@@ -36,6 +41,42 @@ export class AnnouncementsAdminController {
 
   @Get()
   @ApiOperation({ summary: '[ADMIN] Danh sách announcement (filter optional)' })
+  @ApiQuery({
+    name: 'page',
+    required: false,
+    type: Number,
+    description: 'Trang cần lấy',
+  })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    type: Number,
+    description: 'Số lượng phần tử trên trang',
+  })
+  @ApiQuery({
+    name: 'search',
+    required: false,
+    type: String,
+    description: 'Tìm kiếm theo tiêu đề/nội dung',
+  })
+  @ApiQuery({
+    name: 'type',
+    required: false,
+    enum: ['info', 'warning', 'success', 'danger'],
+    description: 'Loại thông báo',
+  })
+  @ApiQuery({
+    name: 'audience',
+    required: false,
+    enum: ['all', 'premium', 'free'],
+    description: 'Đối tượng nhận thông báo',
+  })
+  @ApiQuery({
+    name: 'isActive',
+    required: false,
+    type: Boolean,
+    description: 'Trạng thái hoạt động',
+  })
   @ApiPaginatedResponse(AnnouncementDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -43,7 +84,7 @@ export class AnnouncementsAdminController {
     @Query('search') search?: string,
     @Query('type') type?: string,
     @Query('audience') audience?: string,
-    @Query('isActive', new DefaultValuePipe(false), ParseBoolPipe)
+    @Query('isActive', new ParseBoolPipe({ optional: true }))
     isActive?: boolean,
   ) {
     return this.announcementsService.findAll(
@@ -66,10 +107,7 @@ export class AnnouncementsAdminController {
   @Post()
   @ApiOperation({ summary: '[ADMIN] Tạo announcement mới' })
   @ApiSuccessResponse(AnnouncementDto, { status: HttpStatus.CREATED })
-  create(
-    @Body() dto: CreateAnnouncementDto,
-    @CurrentUser() user: AppUser,
-  ) {
+  create(@Body() dto: CreateAnnouncementDto, @CurrentUser() user: AppUser) {
     return this.announcementsService.create(dto, user.id);
   }
 

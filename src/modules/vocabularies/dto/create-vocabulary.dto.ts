@@ -3,9 +3,7 @@ import {
   IsArray,
   IsOptional,
   IsString,
-  IsUrl,
   IsUUID,
-  Matches,
   MaxLength,
   ValidateNested,
 } from 'class-validator';
@@ -24,13 +22,19 @@ export class CreateVocabularyDto {
   @Transform(({ value }) => value?.trim().toLowerCase())
   word: string;
 
-  @ApiPropertyOptional({ example: 'thư viện', description: 'Dịch nhanh sang tiếng Việt' })
+  @ApiPropertyOptional({
+    example: 'thư viện',
+    description: 'Dịch nhanh sang tiếng Việt',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(200)
   translation?: string;
 
-  @ApiPropertyOptional({ example: '/ˈlaɪ.brər.i/', description: 'IPA phonetic' })
+  @ApiPropertyOptional({
+    example: '/ˈlaɪ.brər.i/',
+    description: 'IPA phonetic',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)
@@ -38,34 +42,27 @@ export class CreateVocabularyDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUrl()
   imageUrl?: string;
 
   @ApiPropertyOptional({ description: 'Audio giọng Mỹ' })
   @IsOptional()
-  @IsUrl()
   audioUrlUs?: string;
 
   @ApiPropertyOptional({ description: 'Audio giọng Anh' })
   @IsOptional()
-  @IsUrl()
   audioUrlUk?: string;
 
   @ApiPropertyOptional({ description: 'Audio giọng Úc' })
   @IsOptional()
-  @IsUrl()
   audioUrlAu?: string;
 
   @ApiPropertyOptional({
-    example: 'A1',
-    description: 'CEFR level (A1/A2/B1/B2/C1/C2) — denormalize từ Level.cefrLevel để query nhanh',
+    format: 'uuid',
+    description: 'ID trình độ (Level)',
   })
   @IsOptional()
-  @IsString()
-  @Matches(/^(A1|A2|B1|B2|C1|C2)$/, {
-    message: 'cefrLevel phải là một trong A1, A2, B1, B2, C1, C2',
-  })
-  cefrLevel?: string;
+  @IsUUID()
+  levelId?: string;
 
   @ApiPropertyOptional({
     type: [CreateMeaningDto],

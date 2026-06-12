@@ -9,7 +9,7 @@ import { UpdateExerciseDto } from './dto/update-exercise.dto';
 export class ExercisesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // ADMIN: toàn bộ exercise
+  // ADMIN: toàn bộ exercise chưa xoá mềm
   async findAll(
     page = 1,
     limit = 20,
@@ -21,6 +21,7 @@ export class ExercisesService {
     listeningTrackId?: string,
   ) {
     const where: Prisma.ExerciseWhereInput = {
+      isDeleted: false,
       ...(search ? { title: { contains: search, mode: 'insensitive' } } : {}),
       ...(skill ? { skill } : {}),
       ...(lessonId ? { lessonId } : {}),

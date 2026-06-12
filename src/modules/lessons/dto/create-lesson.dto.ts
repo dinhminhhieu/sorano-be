@@ -46,7 +46,11 @@ export class CreateLessonDto {
   @IsEnum(LessonType)
   type: LessonType;
 
-  @ApiPropertyOptional({ enum: SkillType, enumName: 'SkillType', default: SkillType.MIXED })
+  @ApiPropertyOptional({
+    enum: SkillType,
+    enumName: 'SkillType',
+    default: SkillType.MIXED,
+  })
   @IsOptional()
   @IsEnum(SkillType)
   skill?: SkillType;

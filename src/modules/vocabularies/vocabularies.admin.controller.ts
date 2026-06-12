@@ -6,6 +6,7 @@ import {
   Get,
   HttpStatus,
   Param,
+  ParseBoolPipe,
   ParseFilePipeBuilder,
   ParseIntPipe,
   ParseUUIDPipe,
@@ -22,6 +23,7 @@ import {
   ApiBody,
   ApiConsumes,
   ApiOperation,
+  ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
 import { VocabulariesService } from './vocabularies.service';
@@ -58,23 +60,30 @@ export class VocabulariesAdminController {
 
   @Get()
   @ApiOperation({
-    summary:
-      '[ADMIN] Danh sách toàn bộ vocabulary (kể cả disabled / soft-deleted)',
+    summary: '[ADMIN] Danh sách toàn bộ vocabulary chưa xoá mềm',
   })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'topicId', required: false, type: String })
+  @ApiQuery({ name: 'levelId', required: false, type: String })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'status', required: false, type: Boolean })
   @ApiPaginatedResponse(VocabularyDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
     @Query('topicId') topicId?: string,
-    @Query('cefrLevel') cefrLevel?: string,
+    @Query('levelId') levelId?: string,
     @Query('search') search?: string,
+    @Query('status', new ParseBoolPipe({ optional: true })) status?: boolean,
   ) {
     return this.vocabsService.findAll({
       page,
       limit,
       topicId,
-      cefrLevel,
+      levelId,
       search,
+      status,
     });
   }
 

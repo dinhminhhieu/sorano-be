@@ -134,9 +134,8 @@ export class CoursesService {
     } = filters;
 
     const where: Prisma.CourseWhereInput = {
-      ...(onlyPublished
-        ? { isPublished: true, status: true, isDeleted: false }
-        : {}),
+      isDeleted: false,
+      ...(onlyPublished ? { isPublished: true, status: true } : {}),
       ...(levelId && { levelId }),
       ...(skill && { skill }),
       ...(isFeatured != null && { isFeatured }),
@@ -154,7 +153,11 @@ export class CoursesService {
         where,
         skip: (page - 1) * limit,
         take: limit,
-        orderBy: [{ isFeatured: 'desc' }, { order: 'asc' }, { createdAt: 'desc' }],
+        orderBy: [
+          { isFeatured: 'desc' },
+          { order: 'asc' },
+          { createdAt: 'desc' },
+        ],
       }),
       this.prisma.course.count({ where }),
     ]);

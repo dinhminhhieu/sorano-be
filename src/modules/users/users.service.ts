@@ -27,8 +27,10 @@ export class UsersService {
 
   // ADMIN ONLY
   async findAll(page = 1, limit = 20) {
+    const where = { isDeleted: false };
     const [items, total] = await Promise.all([
       this.prisma.user.findMany({
+        where,
         skip: (page - 1) * limit,
         take: limit,
         orderBy: { createdAt: 'desc' },
@@ -43,7 +45,7 @@ export class UsersService {
           lastLoginAt: true,
         },
       }),
-      this.prisma.user.count(),
+      this.prisma.user.count({ where }),
     ]);
     return { items, meta: buildPaginationMeta(total, page, limit) };
   }

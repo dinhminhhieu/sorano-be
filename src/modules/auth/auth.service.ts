@@ -340,7 +340,7 @@ export class AuthService {
 
     const accessToken = await this.jwt.signAsync(
       { sub: userId, email, role },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
       { secret: accessSecret, expiresIn: accessExp as any },
     );
 

@@ -12,7 +12,12 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { SkillType } from '@prisma/client';
 import { ExercisesService } from './exercises.service';
 import { CreateExerciseDto } from './dto/create-exercise.dto';
@@ -36,6 +41,14 @@ export class ExercisesAdminController {
 
   @Get()
   @ApiOperation({ summary: '[ADMIN] Lấy toàn bộ exercise (filter optional)' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'skill', required: false, enum: SkillType })
+  @ApiQuery({ name: 'lessonId', required: false, type: String })
+  @ApiQuery({ name: 'grammarLessonId', required: false, type: String })
+  @ApiQuery({ name: 'readingPassageId', required: false, type: String })
+  @ApiQuery({ name: 'listeningTrackId', required: false, type: String })
   @ApiPaginatedResponse(ExerciseDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
