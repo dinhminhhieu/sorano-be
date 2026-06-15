@@ -1,6 +1,5 @@
 import {
   IsBoolean,
-  IsEnum,
   IsInt,
   IsOptional,
   IsString,
@@ -12,7 +11,6 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { LessonType, SkillType } from '@prisma/client';
 
 export class CreateLessonDto {
   @ApiProperty({ format: 'uuid' })
@@ -42,18 +40,14 @@ export class CreateLessonDto {
   @IsString()
   description?: string;
 
-  @ApiProperty({ enum: LessonType, enumName: 'LessonType' })
-  @IsEnum(LessonType)
-  type: LessonType;
+  @ApiProperty({ format: 'uuid', description: 'FK LessonType' })
+  @IsUUID()
+  typeId: string;
 
-  @ApiPropertyOptional({
-    enum: SkillType,
-    enumName: 'SkillType',
-    default: SkillType.MIXED,
-  })
+  @ApiPropertyOptional({ format: 'uuid', description: 'FK Skill' })
   @IsOptional()
-  @IsEnum(SkillType)
-  skill?: SkillType;
+  @IsUUID()
+  skillId?: string;
 
   @ApiPropertyOptional() @IsOptional() @IsUrl() thumbnailUrl?: string;
   @ApiPropertyOptional() @IsOptional() @IsUrl() videoUrl?: string;

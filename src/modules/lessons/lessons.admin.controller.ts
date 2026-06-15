@@ -18,7 +18,6 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { LessonType, SkillType } from '@prisma/client';
 import { LessonsService } from './lessons.service';
 import { CreateLessonDto } from './dto/create-lesson.dto';
 import { UpdateLessonDto } from './dto/update-lesson.dto';
@@ -42,19 +41,28 @@ export class LessonsAdminController {
   @Get()
   @ApiOperation({ summary: '[ADMIN] Danh sách lesson ' })
   @ApiQuery({ name: 'unitId', required: false, type: String })
-  @ApiQuery({ name: 'type', required: false, enum: LessonType })
-  @ApiQuery({ name: 'skill', required: false, enum: SkillType })
+  @ApiQuery({ name: 'typeId', required: false, type: String })
+  @ApiQuery({ name: 'skillId', required: false, type: String })
+  @ApiQuery({ name: 'search', required: false, type: String })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiPaginatedResponse(LessonDto)
   findAll(
     @Query('unitId') unitId?: string,
-    @Query('type') type?: LessonType,
-    @Query('skill') skill?: SkillType,
+    @Query('typeId') typeId?: string,
+    @Query('skillId') skillId?: string,
+    @Query('search') search?: string,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page?: number,
     @Query('limit', new DefaultValuePipe(50), ParseIntPipe) limit?: number,
   ) {
-    return this.lessonsService.findAll({ unitId, type, skill, page, limit });
+    return this.lessonsService.findAll({
+      unitId,
+      typeId,
+      skillId,
+      search,
+      page,
+      limit,
+    });
   }
 
   @Get(':id')

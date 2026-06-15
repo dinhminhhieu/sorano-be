@@ -68,31 +68,6 @@ enum PartOfSpeech {
   phrase
 }
 
-enum SkillType {
-  LISTENING
-  SPEAKING
-  READING
-  WRITING
-  VOCABULARY
-  GRAMMAR
-  PRONUNCIATION
-  MIXED
-}
-
-enum LessonType {
-  VIDEO
-  AUDIO
-  READING
-  VOCABULARY
-  GRAMMAR
-  EXERCISE
-  QUIZ
-  SPEAKING
-  WRITING
-  CONVERSATION
-  FLASHCARD
-}
-
 enum QuestionType {
   MULTIPLE_CHOICE
   MULTIPLE_SELECT
@@ -375,6 +350,7 @@ model User {
   notifications       Notification[]
   notificationSetting NotificationSetting?
   deviceTokens        DeviceToken[]
+  announcementReads   AnnouncementRead[]
   aiConversations     AIConversation[]
   aiUsages            AIUsage[]
   reports             Report[]              @relation("Reporter")
@@ -467,6 +443,77 @@ model Topic {
   courses         CourseTopic[]
   readingPassages ReadingPassage[]
   listeningTracks ListeningTrack[]
+
+  @@index([status])
+  @@index([slug])
+  @@index([order])
+}
+
+// Reference table — thay cho enum SkillType cũ.
+model Skill {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  order       Int       @default(0)
+  status      Boolean   @default(true)
+  deletedAt   DateTime?
+  isDeleted   Boolean   @default(false)
+  createdBy   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  courses                 Course[]
+  lessons                 Lesson[]
+  exercises               Exercise[]
+  testSections            TestSection[]
+  sectionConversionTables SectionConversionTable[]
+
+  @@index([status])
+  @@index([slug])
+  @@index([order])
+}
+
+// Reference table — thay cho enum LessonType cũ.
+model LessonType {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  order       Int       @default(0)
+  status      Boolean   @default(true)
+  deletedAt   DateTime?
+  isDeleted   Boolean   @default(false)
+  createdBy   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  lessons Lesson[]
+
+  @@index([status])
+  @@index([slug])
+  @@index([order])
+}
+
+// Reference table — thay cho field difficulty (Int 1-5). `value` để sort/so sánh.
+model Difficulty {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  slug        String    @unique
+  value       Int       @unique
+  description String?
+  order       Int       @default(0)
+  status      Boolean   @default(true)
+  deletedAt   DateTime?
+  isDeleted   Boolean   @default(false)
+  createdBy   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  courses         Course[]
+  speakingPrompts SpeakingPrompt[]
+  writingPrompts  WritingPrompt[]
+  questions       Question[]
 
   @@index([status])
   @@index([slug])
@@ -636,20 +683,25 @@ model FlashcardCard {
 // ============================================================================
 
 model Course {
-  id            String    @id @default(uuid())
+  id            String  @id @default(uuid())
   title         String
-  slug          String    @unique
+  slug          String  @unique
   subtitle      String?
   description   String?
   thumbnailUrl  String?
   coverImageUrl String?
   previewVideo  String?
-  skill         SkillType @default(MIXED)
 
-  durationMinutes Int   @default(0)
-  totalUnits      Int   @default(0)
-  totalLessons    Int   @default(0)
-  difficulty      Int   @default(1) // 1-5
+  skillId String?
+  skill   Skill?  @relation(fields: [skillId], references: [id], onDelete: SetNull)
+
+  durationMinutes Int @default(0)
+  totalUnits      Int @default(0)
+  totalLessons    Int @default(0)
+
+  difficultyId String?
+  difficulty   Difficulty? @relation(fields: [difficultyId], references: [id], onDelete: SetNull)
+
   order           Int   @default(0)
   rating          Float @default(0)
   reviewCount     Int   @default(0)
@@ -676,7 +728,8 @@ model Course {
 
   @@index([slug])
   @@index([levelId])
-  @@index([skill])
+  @@index([skillId])
+  @@index([difficultyId])
   @@index([isPublished, status, isDeleted])
   @@index([isFeatured])
   @@index([order])
@@ -720,25 +773,27 @@ model Unit {
 }
 
 model Lesson {
-  id           String     @id @default(uuid())
+  id           String      @id @default(uuid())
   unitId       String
   title        String
   slug         String
   description  String?
-  type         LessonType
-  skill        SkillType  @default(MIXED)
+  typeId       String?
+  type         LessonType? @relation(fields: [typeId], references: [id], onDelete: SetNull)
+  skillId      String?
+  skill        Skill?      @relation(fields: [skillId], references: [id], onDelete: SetNull)
   thumbnailUrl String?
   videoUrl     String?
   audioUrl     String?
   subtitleUrl  String?
-  content      String?    @db.Text // markdown / rich text
-  duration     Int        @default(0) // seconds
-  xpReward     Int        @default(10)
-  coinReward   Int        @default(0)
-  order        Int        @default(0)
-  isPreview    Boolean    @default(false)
-  isLocked     Boolean    @default(false)
-  passingScore Int        @default(70)
+  content      String?     @db.Text // markdown / rich text
+  duration     Int         @default(0) // seconds
+  xpReward     Int         @default(10)
+  coinReward   Int         @default(0)
+  order        Int         @default(0)
+  isPreview    Boolean     @default(false)
+  isLocked     Boolean     @default(false)
+  passingScore Int         @default(70)
 
   status    Boolean   @default(true)
   isDeleted Boolean   @default(false)
@@ -756,8 +811,8 @@ model Lesson {
   @@unique([unitId, order])
   @@unique([unitId, slug])
   @@index([unitId])
-  @@index([type])
-  @@index([skill])
+  @@index([typeId])
+  @@index([skillId])
   @@index([status, isDeleted])
 }
 
@@ -968,16 +1023,17 @@ model ListeningTrack {
 }
 
 model SpeakingPrompt {
-  id             String  @id @default(uuid())
+  id             String      @id @default(uuid())
   title          String
-  promptText     String  @db.Text
+  promptText     String      @db.Text
   translation    String?
   sampleAudioUrl String?
   imageUrl       String?
   context        String? // tình huống: phỏng vấn, đi cafe...
-  difficulty     Int     @default(1)
-  maxDuration    Int     @default(60) // seconds
-  minDuration    Int     @default(5)
+  difficultyId   String?
+  difficulty     Difficulty? @relation(fields: [difficultyId], references: [id], onDelete: SetNull)
+  maxDuration    Int         @default(60) // seconds
+  minDuration    Int         @default(5)
 
   // Rubric mặc định khi dùng prompt standalone; có thể bị TestSection override
   defaultRubricVersionId String?
@@ -993,21 +1049,22 @@ model SpeakingPrompt {
   audioSubmissions AudioSubmission[]
 
   @@index([status, isDeleted])
-  @@index([difficulty])
+  @@index([difficultyId])
   @@index([defaultRubricVersionId])
 }
 
 model WritingPrompt {
-  id           String  @id @default(uuid())
+  id           String      @id @default(uuid())
   title        String
-  promptText   String  @db.Text
+  promptText   String      @db.Text
   translation  String?
-  sampleAnswer String? @db.Text
+  sampleAnswer String?     @db.Text
   type         String? // essay, email, letter, report...
-  minWords     Int     @default(50)
-  maxWords     Int     @default(500)
+  minWords     Int         @default(50)
+  maxWords     Int         @default(500)
   timeLimit    Int? // minutes
-  difficulty   Int     @default(1)
+  difficultyId String?
+  difficulty   Difficulty? @relation(fields: [difficultyId], references: [id], onDelete: SetNull)
 
   // Rubric mặc định khi dùng prompt standalone; có thể bị TestSection override
   defaultRubricVersionId String?
@@ -1024,7 +1081,7 @@ model WritingPrompt {
 
   @@index([status, isDeleted])
   @@index([type])
-  @@index([difficulty])
+  @@index([difficultyId])
   @@index([defaultRubricVersionId])
 }
 
@@ -1066,16 +1123,17 @@ model WritingSubmission {
 // ============================================================================
 
 model Exercise {
-  id               String    @id @default(uuid())
+  id               String  @id @default(uuid())
   title            String
   description      String?
   instructions     String?
-  skill            SkillType @default(MIXED)
+  skillId          String?
+  skill            Skill?  @relation(fields: [skillId], references: [id], onDelete: SetNull)
   timeLimit        Int? // seconds
-  passingScore     Int       @default(70)
-  xpReward         Int       @default(15)
-  shuffleQuestions Boolean   @default(false)
-  order            Int       @default(0)
+  passingScore     Int     @default(70)
+  xpReward         Int     @default(15)
+  shuffleQuestions Boolean @default(false)
+  order            Int     @default(0)
 
   // Liên kết với 1 trong các nguồn content (nullable, polymorphic-style)
   lessonId         String?
@@ -1101,7 +1159,7 @@ model Exercise {
   @@index([grammarLessonId])
   @@index([readingPassageId])
   @@index([listeningTrackId])
-  @@index([skill])
+  @@index([skillId])
   @@index([status, isDeleted])
 }
 
@@ -1118,7 +1176,8 @@ model Question {
   videoUrl      String?
   hint          String?
   points        Int          @default(1)
-  difficulty    Int          @default(1)
+  difficultyId  String?
+  difficulty    Difficulty?  @relation(fields: [difficultyId], references: [id], onDelete: SetNull)
   order         Int          @default(0)
   correctAnswer String?      @db.Text // dùng cho fill_blank, short_answer
   metadata      Json? // dữ liệu thêm tùy type (vd: matching pairs)
@@ -1140,7 +1199,7 @@ model Question {
   @@index([exerciseId])
   @@index([testSectionId])
   @@index([type])
-  @@index([difficulty])
+  @@index([difficultyId])
   @@index([status, isDeleted])
 }
 
@@ -1269,17 +1328,18 @@ model Test {
 }
 
 model TestSection {
-  id               String    @id @default(uuid())
+  id               String  @id @default(uuid())
   testId           String
   name             String // Part 1, Part 2, Listening, Reading...
   description      String?
-  skill            SkillType
-  durationMinutes  Int       @default(0)
-  totalQuestions   Int       @default(0)
-  totalScore       Int       @default(0)
-  order            Int       @default(0)
-  instructions     String?   @db.Text
-  shuffleQuestions Boolean   @default(false)
+  skillId          String?
+  skill            Skill?  @relation(fields: [skillId], references: [id], onDelete: SetNull)
+  durationMinutes  Int     @default(0)
+  totalQuestions   Int     @default(0)
+  totalScore       Int     @default(0)
+  order            Int     @default(0)
+  instructions     String? @db.Text
+  shuffleQuestions Boolean @default(false)
 
   // Homogeneous constraint: 1 section thuần 1 chế độ chấm.
   // AUTO_CONVERSION → dùng conversionTable; RUBRIC_BASED → dùng rubricVersion.
@@ -1297,7 +1357,7 @@ model TestSection {
 
   @@unique([testId, order])
   @@index([testId])
-  @@index([skill])
+  @@index([skillId])
   @@index([conversionTableId])
   @@index([rubricVersionId])
 }
@@ -1400,7 +1460,8 @@ model SectionConversionTable {
   name        String
   description String?
   resultType  SectionResultType
-  skill       SkillType?
+  skillId     String?
+  skill       Skill?            @relation(fields: [skillId], references: [id], onDelete: SetNull)
 
   rules        SectionConversionRule[]
   testSections TestSection[]
@@ -1413,7 +1474,7 @@ model SectionConversionTable {
   updatedAt DateTime  @updatedAt
 
   @@index([resultType])
-  @@index([skill])
+  @@index([skillId])
   @@index([status, isDeleted])
 }
 
@@ -2132,6 +2193,25 @@ model Banner {
   @@index([order])
 }
 
+// Slide onboarding hiển thị trên app mobile (màn intro trước khi đăng nhập).
+model OnboardingSlide {
+  id          String  @id @default(uuid())
+  title       String
+  description String?
+  imageUrl    String
+  order       Int     @default(0)
+  isActive    Boolean @default(true)
+
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([isActive, isDeleted])
+  @@index([order])
+}
+
 model Announcement {
   id        String    @id @default(uuid())
   title     String
@@ -2146,8 +2226,25 @@ model Announcement {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
+  reads AnnouncementRead[]
+
   @@index([isActive])
   @@index([startAt, endAt])
+}
+
+// Tracking trạng thái "đã đọc" của user cho từng announcement (cho mobile).
+model AnnouncementRead {
+  id             String   @id @default(uuid())
+  userId         String
+  announcementId String
+  readAt         DateTime @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, announcementId])
+  @@index([userId])
+  @@index([announcementId])
 }
 
 model Report {

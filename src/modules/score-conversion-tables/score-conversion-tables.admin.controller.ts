@@ -19,7 +19,7 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { SectionResultType, SkillType } from '@prisma/client';
+import { SectionResultType } from '@prisma/client';
 import { ScoreConversionTablesService } from './score-conversion-tables.service';
 import { CreateSectionConversionTableDto } from './dto/create-section-conversion-table.dto';
 import { UpdateSectionConversionTableDto } from './dto/update-section-conversion-table.dto';
@@ -50,7 +50,7 @@ export class ScoreConversionTablesAdminController {
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'resultType', required: false, enum: SectionResultType })
-  @ApiQuery({ name: 'skill', required: false, enum: SkillType })
+  @ApiQuery({ name: 'skillId', required: false, type: String })
   @ApiPaginatedResponse(SectionConversionTableDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -60,10 +60,9 @@ export class ScoreConversionTablesAdminController {
       new ParseEnumPipe(SectionResultType, { optional: true }),
     )
     resultType?: SectionResultType,
-    @Query('skill', new ParseEnumPipe(SkillType, { optional: true }))
-    skill?: SkillType,
+    @Query('skillId') skillId?: string,
   ) {
-    return this.service.findAllTables(page, limit, resultType, skill);
+    return this.service.findAllTables(page, limit, resultType, skillId);
   }
 
   @Get(':id')

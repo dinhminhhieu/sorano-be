@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { SkillType } from '@prisma/client';
+import { RefDto, DifficultyRefDto } from 'src/common/dto/reference.dto';
 
 export class CourseDto {
   @ApiProperty({ format: 'uuid' })
@@ -14,13 +14,20 @@ export class CourseDto {
   @ApiPropertyOptional({ nullable: true }) coverImageUrl: string | null;
   @ApiPropertyOptional({ nullable: true }) previewVideo: string | null;
 
-  @ApiProperty({ enum: SkillType, enumName: 'SkillType' })
-  skill: SkillType;
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  skillId: string | null;
+  @ApiPropertyOptional({ type: RefDto, nullable: true })
+  skill: RefDto | null;
 
   @ApiProperty({ example: 0 }) durationMinutes: number;
   @ApiProperty({ example: 0 }) totalUnits: number;
   @ApiProperty({ example: 0 }) totalLessons: number;
-  @ApiProperty({ example: 1, minimum: 1, maximum: 5 }) difficulty: number;
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  difficultyId: string | null;
+  @ApiPropertyOptional({ type: DifficultyRefDto, nullable: true })
+  difficulty: DifficultyRefDto | null;
+
   @ApiProperty({ example: 0 }) order: number;
   @ApiProperty({ example: 0 }) rating: number;
   @ApiProperty({ example: 0 }) reviewCount: number;

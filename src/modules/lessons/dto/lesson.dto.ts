@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { LessonType, SkillType } from '@prisma/client';
+import { RefDto } from 'src/common/dto/reference.dto';
 
 export class LessonDto {
   @ApiProperty({ format: 'uuid' }) id: string;
@@ -8,11 +8,15 @@ export class LessonDto {
   @ApiProperty() slug: string;
   @ApiPropertyOptional({ nullable: true }) description: string | null;
 
-  @ApiProperty({ enum: LessonType, enumName: 'LessonType' })
-  type: LessonType;
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  typeId: string | null;
+  @ApiPropertyOptional({ type: RefDto, nullable: true })
+  type: RefDto | null;
 
-  @ApiProperty({ enum: SkillType, enumName: 'SkillType' })
-  skill: SkillType;
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  skillId: string | null;
+  @ApiPropertyOptional({ type: RefDto, nullable: true })
+  skill: RefDto | null;
 
   @ApiPropertyOptional({ nullable: true }) thumbnailUrl: string | null;
   @ApiPropertyOptional({ nullable: true }) videoUrl: string | null;

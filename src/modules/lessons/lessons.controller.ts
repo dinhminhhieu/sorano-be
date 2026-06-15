@@ -13,7 +13,6 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { LessonType, SkillType } from '@prisma/client';
 import { LessonsService } from './lessons.service';
 import { LessonDto } from './dto/lesson.dto';
 import {
@@ -32,22 +31,22 @@ export class LessonsController {
     summary: 'Danh sách lesson active (filter unitId/type/skill)',
   })
   @ApiQuery({ name: 'unitId', required: false, type: String })
-  @ApiQuery({ name: 'type', required: false, enum: LessonType })
-  @ApiQuery({ name: 'skill', required: false, enum: SkillType })
+  @ApiQuery({ name: 'typeId', required: false, type: String })
+  @ApiQuery({ name: 'skillId', required: false, type: String })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiPaginatedResponse(LessonDto)
   findAll(
     @Query('unitId') unitId?: string,
-    @Query('type') type?: LessonType,
-    @Query('skill') skill?: SkillType,
+    @Query('typeId') typeId?: string,
+    @Query('skillId') skillId?: string,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page?: number,
     @Query('limit', new DefaultValuePipe(50), ParseIntPipe) limit?: number,
   ) {
     return this.lessonsService.findAll({
       unitId,
-      type,
-      skill,
+      typeId,
+      skillId,
       page,
       limit,
       onlyPublished: true,

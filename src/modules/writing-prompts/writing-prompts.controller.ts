@@ -1,13 +1,16 @@
 import {
   Controller,
-  DefaultValuePipe,
   Get,
   Param,
-  ParseIntPipe,
   ParseUUIDPipe,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { WritingPromptsService } from './writing-prompts.service';
 import { WritingPromptDto } from './dto/writing-prompt.dto';
 import { ApiSuccessResponse } from 'src/common/decorators/api-response.decorator';
@@ -22,15 +25,16 @@ export class WritingPromptsController {
   @ApiOperation({
     summary: 'Danh sách writing prompt đang active (filter optional)',
   })
+  @ApiQuery({ name: 'type', required: false, type: String })
+  @ApiQuery({ name: 'difficultyId', required: false, type: String })
   @ApiSuccessResponse(WritingPromptDto, { isArray: true })
   findAll(
     @Query('type') type?: string,
-    @Query('difficulty', new DefaultValuePipe(0), ParseIntPipe)
-    difficulty?: number,
+    @Query('difficultyId') difficultyId?: string,
   ) {
     return this.writingPromptsService.findPublished(
       type,
-      difficulty && difficulty > 0 ? difficulty : undefined,
+      difficultyId || undefined,
     );
   }
 

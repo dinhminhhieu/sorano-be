@@ -6,13 +6,14 @@ import {
 import { Prisma, ProgressStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildPaginationMeta } from '../../common/dto/pagination-meta.dto';
+import { REF_SELECT } from '../../common/dto/reference.dto';
 
 const COURSE_SUMMARY_SELECT = {
   id: true,
   title: true,
   slug: true,
   thumbnailUrl: true,
-  skill: true,
+  skill: { select: REF_SELECT },
   totalLessons: true,
 } satisfies Prisma.CourseSelect;
 

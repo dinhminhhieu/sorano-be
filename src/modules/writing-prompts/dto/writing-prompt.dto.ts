@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { DifficultyRefDto } from 'src/common/dto/reference.dto';
 
 /**
  * Response shape của WritingPrompt. Khớp với Prisma model `WritingPrompt`.
@@ -31,8 +32,10 @@ export class WritingPromptDto {
   @ApiPropertyOptional({ nullable: true, example: 30, description: 'Phút' })
   timeLimit: number | null;
 
-  @ApiProperty({ example: 1, description: '1-5' })
-  difficulty: number;
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  difficultyId: string | null;
+  @ApiPropertyOptional({ type: DifficultyRefDto, nullable: true })
+  difficulty: DifficultyRefDto | null;
 
   @ApiProperty({ example: true })
   status: boolean;

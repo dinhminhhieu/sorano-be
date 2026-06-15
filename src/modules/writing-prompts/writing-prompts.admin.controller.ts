@@ -44,22 +44,21 @@ export class WritingPromptsAdminController {
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'search', required: false, type: String })
   @ApiQuery({ name: 'type', required: false, type: String })
-  @ApiQuery({ name: 'difficulty', required: false, type: Number })
+  @ApiQuery({ name: 'difficultyId', required: false, type: String })
   @ApiPaginatedResponse(WritingPromptDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
     @Query('search') search?: string,
     @Query('type') type?: string,
-    @Query('difficulty', new DefaultValuePipe(0), ParseIntPipe)
-    difficulty?: number,
+    @Query('difficultyId') difficultyId?: string,
   ) {
     return this.writingPromptsService.findAll(
       page,
       limit,
       search,
       type,
-      difficulty && difficulty > 0 ? difficulty : undefined,
+      difficultyId || undefined,
     );
   }
 

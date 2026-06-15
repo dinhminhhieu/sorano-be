@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { QuestionType, ScoringMode, SkillType, TestType } from '@prisma/client';
+import { QuestionType, ScoringMode, TestType } from '@prisma/client';
 import { TestAttemptDto } from './test-attempt.dto';
 
 export class TestPlayOptionDto {
@@ -69,12 +69,8 @@ export class TestPlaySectionDto {
   @ApiPropertyOptional({ nullable: true })
   description: string | null;
 
-  @ApiProperty({
-    enum: SkillType,
-    enumName: 'SkillType',
-    example: SkillType.LISTENING,
-  })
-  skill: SkillType;
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  skillId: string | null;
 
   @ApiProperty({ example: 30 })
   durationMinutes: number;

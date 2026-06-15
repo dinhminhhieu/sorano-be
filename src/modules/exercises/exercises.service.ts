@@ -1,7 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, SkillType } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildPaginationMeta } from '../../common/dto/pagination-meta.dto';
+import { REF_SELECT } from '../../common/dto/reference.dto';
 import { CreateExerciseDto } from './dto/create-exercise.dto';
 import { UpdateExerciseDto } from './dto/update-exercise.dto';
 
@@ -14,7 +15,7 @@ export class ExercisesService {
     page = 1,
     limit = 20,
     search?: string,
-    skill?: SkillType,
+    skillId?: string,
     lessonId?: string,
     grammarLessonId?: string,
     readingPassageId?: string,
@@ -23,7 +24,7 @@ export class ExercisesService {
     const where: Prisma.ExerciseWhereInput = {
       isDeleted: false,
       ...(search ? { title: { contains: search, mode: 'insensitive' } } : {}),
-      ...(skill ? { skill } : {}),
+      ...(skillId ? { skillId } : {}),
       ...(lessonId ? { lessonId } : {}),
       ...(grammarLessonId ? { grammarLessonId } : {}),
       ...(readingPassageId ? { readingPassageId } : {}),
@@ -33,6 +34,7 @@ export class ExercisesService {
     const [items, total] = await Promise.all([
       this.prisma.exercise.findMany({
         where,
+        include: { skill: { select: REF_SELECT } },
         skip: (page - 1) * limit,
         take: limit,
         orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
@@ -46,6 +48,7 @@ export class ExercisesService {
     const exercise = await this.prisma.exercise.findUnique({
       where: { id },
       include: {
+        skill: { select: REF_SELECT },
         _count: { select: { questions: true } },
       },
     });

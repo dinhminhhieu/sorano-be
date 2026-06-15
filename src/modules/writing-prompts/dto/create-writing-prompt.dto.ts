@@ -2,7 +2,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
-  Max,
+  IsUUID,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -60,11 +60,8 @@ export class CreateWritingPromptDto {
   @Min(1)
   timeLimit?: number;
 
-  @ApiPropertyOptional({ example: 1, default: 1, description: '1-5' })
+  @ApiPropertyOptional({ format: 'uuid', description: 'FK Difficulty' })
   @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(5)
-  difficulty?: number;
+  @IsUUID()
+  difficultyId?: string;
 }

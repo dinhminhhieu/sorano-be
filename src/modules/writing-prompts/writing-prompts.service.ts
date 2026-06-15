@@ -2,23 +2,29 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildPaginationMeta } from '../../common/dto/pagination-meta.dto';
+import { DIFFICULTY_REF_SELECT } from '../../common/dto/reference.dto';
 import { CreateWritingPromptDto } from './dto/create-writing-prompt.dto';
 import { UpdateWritingPromptDto } from './dto/update-writing-prompt.dto';
+
+const PROMPT_REF_INCLUDE = {
+  difficulty: { select: DIFFICULTY_REF_SELECT },
+} satisfies Prisma.WritingPromptInclude;
 
 @Injectable()
 export class WritingPromptsService {
   constructor(private readonly prisma: PrismaService) {}
 
   // CLIENT: chỉ prompt đang bật và chưa xoá
-  async findPublished(type?: string, difficulty?: number) {
+  async findPublished(type?: string, difficultyId?: string) {
     return this.prisma.writingPrompt.findMany({
       where: {
         status: true,
         isDeleted: false,
         ...(type ? { type } : {}),
-        ...(difficulty ? { difficulty } : {}),
+        ...(difficultyId ? { difficultyId } : {}),
       },
-      orderBy: [{ difficulty: 'asc' }, { createdAt: 'desc' }],
+      include: PROMPT_REF_INCLUDE,
+      orderBy: [{ difficulty: { value: 'asc' } }, { createdAt: 'desc' }],
     });
   }
 
@@ -28,18 +34,19 @@ export class WritingPromptsService {
     limit = 20,
     search?: string,
     type?: string,
-    difficulty?: number,
+    difficultyId?: string,
   ) {
     const where: Prisma.WritingPromptWhereInput = {
       isDeleted: false,
       ...(search ? { title: { contains: search, mode: 'insensitive' } } : {}),
       ...(type ? { type } : {}),
-      ...(difficulty ? { difficulty } : {}),
+      ...(difficultyId ? { difficultyId } : {}),
     };
 
     const [items, total] = await Promise.all([
       this.prisma.writingPrompt.findMany({
         where,
+        include: PROMPT_REF_INCLUDE,
         skip: (page - 1) * limit,
         take: limit,
         orderBy: { createdAt: 'desc' },
@@ -52,6 +59,7 @@ export class WritingPromptsService {
   async findById(id: string) {
     const prompt = await this.prisma.writingPrompt.findUnique({
       where: { id },
+      include: PROMPT_REF_INCLUDE,
     });
     if (!prompt || prompt.isDeleted) {
       throw new NotFoundException('Writing prompt không tồn tại');

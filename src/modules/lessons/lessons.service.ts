@@ -4,19 +4,26 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { LessonType, Prisma, SkillType } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildPaginationMeta } from '../../common/dto/pagination-meta.dto';
+import { REF_SELECT } from '../../common/dto/reference.dto';
 import { CreateLessonDto } from './dto/create-lesson.dto';
 import { UpdateLessonDto } from './dto/update-lesson.dto';
 
 interface ListFilters {
   unitId?: string;
-  type?: LessonType;
-  skill?: SkillType;
+  typeId?: string;
+  skillId?: string;
+  search?: string;
   page?: number;
   limit?: number;
 }
+
+const LESSON_REF_INCLUDE = {
+  type: { select: REF_SELECT },
+  skill: { select: REF_SELECT },
+} satisfies Prisma.LessonInclude;
 
 @Injectable()
 export class LessonsService {
@@ -25,8 +32,9 @@ export class LessonsService {
   async findAll(filters: ListFilters & { onlyPublished?: boolean }) {
     const {
       unitId,
-      type,
-      skill,
+      typeId,
+      skillId,
+      search,
       page = 1,
       limit = 50,
       onlyPublished,
@@ -35,12 +43,20 @@ export class LessonsService {
       isDeleted: false,
       ...(onlyPublished && { status: true }),
       ...(unitId && { unitId }),
-      ...(type && { type }),
-      ...(skill && { skill }),
+      ...(typeId && { typeId }),
+      ...(skillId && { skillId }),
+      ...(search && {
+        OR: [
+          { title: { contains: search, mode: 'insensitive' } },
+          { slug: { contains: search, mode: 'insensitive' } },
+          { description: { contains: search, mode: 'insensitive' } },
+        ],
+      }),
     };
     const [items, total] = await Promise.all([
       this.prisma.lesson.findMany({
         where,
+        include: LESSON_REF_INCLUDE,
         skip: (page - 1) * limit,
         take: limit,
         orderBy: [{ unitId: 'asc' }, { order: 'asc' }],
@@ -54,6 +70,7 @@ export class LessonsService {
     const lesson = await this.prisma.lesson.findUnique({
       where: { id },
       include: {
+        ...LESSON_REF_INCLUDE,
         lessonResources: { orderBy: { order: 'asc' } },
       },
     });

@@ -10,7 +10,7 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { ScoringMode, SkillType } from '@prisma/client';
+import { ScoringMode } from '@prisma/client';
 
 export class CreateTestSectionDto {
   @ApiProperty({ format: 'uuid' })
@@ -28,13 +28,9 @@ export class CreateTestSectionDto {
   @IsString()
   description?: string;
 
-  @ApiProperty({
-    enum: SkillType,
-    enumName: 'SkillType',
-    example: SkillType.LISTENING,
-  })
-  @IsEnum(SkillType)
-  skill: SkillType;
+  @ApiProperty({ format: 'uuid', description: 'FK Skill' })
+  @IsUUID()
+  skillId: string;
 
   @ApiPropertyOptional({ example: 45, default: 0 })
   @IsOptional()

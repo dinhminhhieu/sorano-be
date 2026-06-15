@@ -1,10 +1,10 @@
 # SystemSettings Module Specification (Sorano Backend)
 
-> **Trạng thái:** STUB — admin CRUD. Client read (chỉ `isPublic=true`) chưa làm.
+> **Trạng thái:** DONE — admin CRUD + client read (chỉ `isPublic=true`).
 
 ## 1. Tổng quan Kiến trúc
-- **Loại module:** Admin-focused CRUD (Case 2 structure, sẵn sàng thêm client controller sau).
-- **Phụ thuộc:** PrismaService.
+- **Loại module:** Admin CRUD + Client read (Case 2 — admin & client dùng chung 1 Service).
+- **Phụ thuộc:** PrismaService, CacheService (Redis).
 - **Bảng DB chính:** `SystemSetting`.
 
 ## 2. Database Schema
@@ -19,12 +19,17 @@ Xem [prisma/schema.prisma](../../../prisma/schema.prisma) — model `SystemSetti
 - `PATCH /api/v1/admin/system-settings/:id` — update (không đổi được `key`).
 - `DELETE /api/v1/admin/system-settings/:id` — hard delete.
 
+**Endpoint client (1) — `@Public()`:**
+- `GET /api/v1/system-settings/public` — trả mảng các setting `isPublic=true`, shape gọn `{ key, value, description, category }` (không expose id/updatedBy/timestamps). Sort `category`→`key`. Cache theo `CACHE_NS` (invalidate chung khi admin sửa setting). Đây là API app/web gọi để đọc config động (app_name, primary_color, ...).
+
 ## 4. Bảo mật & Authorization
-- Tất cả endpoint: `@Roles(Role.ADMIN)`.
+- Admin endpoint: `@Roles(Role.ADMIN)`.
+- Client endpoint: `@Public()` — chỉ trả các setting đã đánh dấu `isPublic=true`. Setting bí mật (api key, secret...) phải để `isPublic=false` (mặc định) → KHÔNG bao giờ lọt ra endpoint này.
 
 ## 5. DTOs và Validation
 - `CreateSystemSettingDto`: key (snake_case, max 120), value (JSON), description?, category?, isPublic?.
 - `UpdateSystemSettingDto`: PartialType (omit `key`).
+- `PublicSystemSettingDto`: shape client rút gọn (key/value/description/category).
 
 ## 6. Môi trường (.env)
 Không có biến .env riêng. Bản thân module này quản lý config động.

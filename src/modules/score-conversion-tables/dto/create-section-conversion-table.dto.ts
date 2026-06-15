@@ -1,7 +1,13 @@
-import { IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  IsEnum,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { SectionResultType, SkillType } from '@prisma/client';
+import { SectionResultType } from '@prisma/client';
 
 export class CreateSectionConversionTableDto {
   @ApiProperty({ example: 'TOEIC Listening Standard 2023' })
@@ -24,11 +30,10 @@ export class CreateSectionConversionTableDto {
   resultType: SectionResultType;
 
   @ApiPropertyOptional({
-    enum: SkillType,
-    enumName: 'SkillType',
-    description: 'Filter UI để admin tìm bảng phù hợp với skill',
+    format: 'uuid',
+    description: 'FK Skill — filter UI để admin tìm bảng phù hợp với skill',
   })
   @IsOptional()
-  @IsEnum(SkillType)
-  skill?: SkillType;
+  @IsUUID()
+  skillId?: string;
 }

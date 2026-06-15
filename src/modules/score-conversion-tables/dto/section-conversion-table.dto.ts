@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { SectionResultType, SkillType } from '@prisma/client';
+import { SectionResultType } from '@prisma/client';
+import { RefDto } from 'src/common/dto/reference.dto';
 
 export class SectionConversionTableDto {
   @ApiProperty({ format: 'uuid' })
@@ -14,12 +15,10 @@ export class SectionConversionTableDto {
   @ApiProperty({ enum: SectionResultType, enumName: 'SectionResultType' })
   resultType: SectionResultType;
 
-  @ApiPropertyOptional({
-    enum: SkillType,
-    enumName: 'SkillType',
-    nullable: true,
-  })
-  skill: SkillType | null;
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  skillId: string | null;
+  @ApiPropertyOptional({ type: RefDto, nullable: true })
+  skill: RefDto | null;
 
   @ApiProperty()
   status: boolean;

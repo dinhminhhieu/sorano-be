@@ -1,6 +1,5 @@
 import {
   IsBoolean,
-  IsEnum,
   IsInt,
   IsOptional,
   IsString,
@@ -11,7 +10,6 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { SkillType } from '@prisma/client';
 
 export class CreateExerciseDto {
   @ApiProperty({ example: 'Reading comprehension - A trip to London' })
@@ -30,14 +28,10 @@ export class CreateExerciseDto {
   @IsString()
   instructions?: string;
 
-  @ApiPropertyOptional({
-    enum: SkillType,
-    enumName: 'SkillType',
-    default: SkillType.MIXED,
-  })
+  @ApiPropertyOptional({ format: 'uuid', description: 'FK Skill' })
   @IsOptional()
-  @IsEnum(SkillType)
-  skill?: SkillType;
+  @IsUUID()
+  skillId?: string;
 
   @ApiPropertyOptional({ example: 600, description: 'Giây' })
   @IsOptional()

@@ -1,6 +1,6 @@
 # FAQs Module Specification (Sorano Backend)
 
-> **Trạng thái:** STUB — admin CRUD. Client read + tăng viewCount chưa làm.
+> **Trạng thái:** DONE — admin CRUD + client read + tăng viewCount.
 
 ## 1. Tổng quan Kiến trúc
 - **Loại module:** Admin CRUD (Case 2 structure).
@@ -18,8 +18,13 @@ Xem [prisma/schema.prisma](../../../prisma/schema.prisma) — model `FAQ`.
 - `PATCH /api/v1/admin/faqs/:id` — update.
 - `DELETE /api/v1/admin/faqs/:id` — soft delete.
 
+**Endpoints client (2) — tất cả `@Public()`:**
+- `GET /api/v1/faqs?category=&search=` — FAQ đang active (chưa xoá), sort `category` rồi `order`. Trả mảng (không phân trang). Cache 300s.
+- `POST /api/v1/faqs/:id/view` — +1 `viewCount`, trả `{ viewCount }`.
+
 ## 4. Bảo mật & Authorization
-- Tất cả endpoint: `@Roles(Role.ADMIN)`.
+- Admin endpoint: `@Roles(Role.ADMIN)`.
+- Client endpoint: `@Public()` (trang Hỏi-Đáp xem được không cần login).
 
 ## 5. DTOs và Validation
 - `CreateFaqDto`: question, answer, category?, order?, isActive?.
@@ -29,4 +34,4 @@ Xem [prisma/schema.prisma](../../../prisma/schema.prisma) — model `FAQ`.
 Không có biến .env riêng.
 
 ---
-*Ghi chú:* Client sẽ có endpoint list FAQ active + tăng viewCount khi xem.
+*Ghi chú:* `viewCount` tăng atomic (`increment`) và KHÔNG invalidate cache (analytics, chấp nhận trễ theo TTL).

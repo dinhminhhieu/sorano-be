@@ -79,13 +79,10 @@ export class CreateQuestionDto {
   @Min(0)
   points?: number;
 
-  @ApiPropertyOptional({ example: 1, default: 1, description: '1-5' })
+  @ApiPropertyOptional({ format: 'uuid', description: 'FK Difficulty' })
   @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(5)
-  difficulty?: number;
+  @IsUUID()
+  difficultyId?: string;
 
   @ApiPropertyOptional({ example: 0, default: 0 })
   @IsOptional()

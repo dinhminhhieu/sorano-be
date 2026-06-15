@@ -4,9 +4,13 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, SkillType } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildPaginationMeta } from '../../common/dto/pagination-meta.dto';
+import {
+  REF_SELECT,
+  DIFFICULTY_REF_SELECT,
+} from '../../common/dto/reference.dto';
 import { CreateCourseDto } from './dto/create-course.dto';
 import { UpdateCourseDto } from './dto/update-course.dto';
 
@@ -15,9 +19,15 @@ interface ListFilters {
   limit?: number;
   search?: string;
   levelId?: string;
-  skill?: SkillType;
+  skillId?: string;
+  difficultyId?: string;
   isFeatured?: boolean;
 }
+
+const COURSE_REF_INCLUDE = {
+  skill: { select: REF_SELECT },
+  difficulty: { select: DIFFICULTY_REF_SELECT },
+} satisfies Prisma.CourseInclude;
 
 @Injectable()
 export class CoursesService {
@@ -32,7 +42,10 @@ export class CoursesService {
   }
 
   async findById(id: string) {
-    const course = await this.prisma.course.findUnique({ where: { id } });
+    const course = await this.prisma.course.findUnique({
+      where: { id },
+      include: COURSE_REF_INCLUDE,
+    });
     if (!course || course.isDeleted) {
       throw new NotFoundException('Course không tồn tại');
     }
@@ -43,6 +56,7 @@ export class CoursesService {
     const course = await this.prisma.course.findUnique({
       where: { slug },
       include: {
+        ...COURSE_REF_INCLUDE,
         units: {
           where: { isDeleted: false, status: true },
           orderBy: { order: 'asc' },
@@ -54,7 +68,7 @@ export class CoursesService {
                 id: true,
                 title: true,
                 slug: true,
-                type: true,
+                type: { select: REF_SELECT },
                 duration: true,
                 isPreview: true,
                 isLocked: true,
@@ -128,7 +142,8 @@ export class CoursesService {
       limit = 20,
       search,
       levelId,
-      skill,
+      skillId,
+      difficultyId,
       isFeatured,
       onlyPublished,
     } = filters;
@@ -137,7 +152,8 @@ export class CoursesService {
       isDeleted: false,
       ...(onlyPublished ? { isPublished: true, status: true } : {}),
       ...(levelId && { levelId }),
-      ...(skill && { skill }),
+      ...(skillId && { skillId }),
+      ...(difficultyId && { difficultyId }),
       ...(isFeatured != null && { isFeatured }),
       ...(search && {
         OR: [
@@ -151,6 +167,7 @@ export class CoursesService {
     const [items, total] = await Promise.all([
       this.prisma.course.findMany({
         where,
+        include: COURSE_REF_INCLUDE,
         skip: (page - 1) * limit,
         take: limit,
         orderBy: [

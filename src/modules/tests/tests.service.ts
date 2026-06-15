@@ -6,6 +6,7 @@ import {
 import { Prisma, TestType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildPaginationMeta } from '../../common/dto/pagination-meta.dto';
+import { REF_SELECT } from '../../common/dto/reference.dto';
 import { CreateTestDto } from './dto/create-test.dto';
 import { UpdateTestDto } from './dto/update-test.dto';
 
@@ -55,7 +56,10 @@ export class TestsService {
       include: {
         sections: {
           orderBy: { order: 'asc' },
-          include: { _count: { select: { questions: true } } },
+          include: {
+            skill: { select: REF_SELECT },
+            _count: { select: { questions: true } },
+          },
         },
       },
     });

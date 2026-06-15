@@ -4,11 +4,18 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma, QuestionType } from '@prisma/client';
+import 'multer';
+import * as XLSX from 'xlsx';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildPaginationMeta } from '../../common/dto/pagination-meta.dto';
+import { DIFFICULTY_REF_SELECT } from '../../common/dto/reference.dto';
 import { CreateQuestionDto } from './dto/create-question.dto';
 import { UpdateQuestionDto } from './dto/update-question.dto';
 import { CreateQuestionOptionDto } from './dto/create-question-option.dto';
+import {
+  ImportQuestionErrorDto,
+  ImportQuestionResultDto,
+} from './dto/import-questions.dto';
 
 /**
  * QuestionType nào BẮT BUỘC phải có options[]. Các type còn lại không yêu cầu
@@ -24,6 +31,10 @@ const OPTION_REQUIRED_TYPES = new Set<QuestionType>([
   QuestionType.WORD_ARRANGEMENT,
 ]);
 
+/** Số cột option tối đa hỗ trợ khi import Excel: option1..option6. */
+const MAX_IMPORT_OPTIONS = 6;
+const QUESTION_TYPES = new Set<string>(Object.values(QuestionType));
+
 @Injectable()
 export class QuestionsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -35,7 +46,7 @@ export class QuestionsService {
     type?: QuestionType,
     exerciseId?: string,
     testSectionId?: string,
-    difficulty?: number,
+    difficultyId?: string,
   ) {
     const where: Prisma.QuestionWhereInput = {
       isDeleted: false,
@@ -43,7 +54,7 @@ export class QuestionsService {
       ...(type ? { type } : {}),
       ...(exerciseId ? { exerciseId } : {}),
       ...(testSectionId ? { testSectionId } : {}),
-      ...(difficulty ? { difficulty } : {}),
+      ...(difficultyId ? { difficultyId } : {}),
     };
 
     const [items, total] = await Promise.all([
@@ -52,7 +63,10 @@ export class QuestionsService {
         skip: (page - 1) * limit,
         take: limit,
         orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
-        include: { options: { orderBy: { order: 'asc' } } },
+        include: {
+          options: { orderBy: { order: 'asc' } },
+          difficulty: { select: DIFFICULTY_REF_SELECT },
+        },
       }),
       this.prisma.question.count({ where }),
     ]);
@@ -62,7 +76,10 @@ export class QuestionsService {
   async findById(id: string) {
     const question = await this.prisma.question.findUnique({
       where: { id },
-      include: { options: { orderBy: { order: 'asc' } } },
+      include: {
+        options: { orderBy: { order: 'asc' } },
+        difficulty: { select: DIFFICULTY_REF_SELECT },
+      },
     });
     if (!question || question.isDeleted) {
       throw new NotFoundException('Question không tồn tại');
@@ -133,6 +150,200 @@ export class QuestionsService {
       where: { id },
       data: { isDeleted: true, deletedAt: new Date(), status: false },
     });
+  }
+
+  // ── EXCEL IMPORT ────────────────────────────────────────────────────────
+  //
+  // Mỗi row = 1 question. Parent (1 trong 2): exerciseId HOẶC testSectionId.
+  // Cột bắt buộc: type, content. Tuỳ chọn: translation, explanation, imageUrl,
+  // audioUrl, videoUrl, hint, points, difficultyId, order, correctAnswer.
+  // Options: option1..option6 + correctOptions (số thứ tự cột option đúng,
+  // 1-based, phân tách bằng dấu phẩy — vd "2" hoặc "1,3").
+
+  async importExcel(
+    file: Express.Multer.File,
+    createdBy?: string,
+  ): Promise<ImportQuestionResultDto> {
+    if (!file) throw new BadRequestException('Thiếu file Excel');
+
+    let rows: Record<string, unknown>[];
+    try {
+      const wb = XLSX.read(file.buffer, { type: 'buffer' });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      if (!sheet) throw new Error('Excel không có sheet nào');
+      rows = XLSX.utils.sheet_to_json(sheet, { defval: null, raw: false });
+    } catch (err) {
+      throw new BadRequestException(
+        `Không đọc được Excel: ${(err as Error).message}`,
+      );
+    }
+
+    // Preload FK để validate mà không query DB N lần
+    const exerciseIds = this.collectColumn(rows, 'exerciseId');
+    const testSectionIds = this.collectColumn(rows, 'testSectionId');
+    const difficultyIds = this.collectColumn(rows, 'difficultyId');
+    const [exercises, testSections, difficulties] = await Promise.all([
+      this.prisma.exercise.findMany({
+        where: { id: { in: exerciseIds }, isDeleted: false },
+        select: { id: true },
+      }),
+      this.prisma.testSection.findMany({
+        where: { id: { in: testSectionIds } },
+        select: { id: true },
+      }),
+      this.prisma.difficulty.findMany({
+        where: { id: { in: difficultyIds } },
+        select: { id: true },
+      }),
+    ]);
+    const refs = {
+      exerciseSet: new Set(exercises.map((e) => e.id)),
+      testSectionSet: new Set(testSections.map((s) => s.id)),
+      difficultySet: new Set(difficulties.map((d) => d.id)),
+    };
+
+    const errors: ImportQuestionErrorDto[] = [];
+    let created = 0;
+
+    for (let i = 0; i < rows.length; i++) {
+      const rowNum = i + 2; // +2 vì dòng 1 là header, index 0 là dòng 2
+      try {
+        const data = this.parseQuestionRow(rows[i], refs);
+        await this.prisma.question.create({ data: { ...data, createdBy } });
+        created++;
+      } catch (err) {
+        errors.push({ row: rowNum, message: (err as Error).message });
+      }
+    }
+
+    return {
+      totalRows: rows.length,
+      created,
+      skipped: rows.length - created,
+      errors,
+    };
+  }
+
+  private parseQuestionRow(
+    row: Record<string, unknown>,
+    refs: {
+      exerciseSet: Set<string>;
+      testSectionSet: Set<string>;
+      difficultySet: Set<string>;
+    },
+  ): Prisma.QuestionCreateInput {
+    const exerciseId = this.normalizeStr(row['exerciseId']);
+    const testSectionId = this.normalizeStr(row['testSectionId']);
+    if (!exerciseId && !testSectionId) {
+      throw new Error('Thiếu exerciseId hoặc testSectionId');
+    }
+    if (exerciseId && testSectionId) {
+      throw new Error('Chỉ được chọn 1 trong exerciseId hoặc testSectionId');
+    }
+    if (exerciseId && !refs.exerciseSet.has(exerciseId)) {
+      throw new Error(`exerciseId "${exerciseId}" không tồn tại`);
+    }
+    if (testSectionId && !refs.testSectionSet.has(testSectionId)) {
+      throw new Error(`testSectionId "${testSectionId}" không tồn tại`);
+    }
+
+    const typeRaw = this.normalizeStr(row['type'])?.toUpperCase();
+    if (!typeRaw) throw new Error('Thiếu cột "type"');
+    if (!QUESTION_TYPES.has(typeRaw)) {
+      throw new Error(`type "${typeRaw}" không hợp lệ`);
+    }
+    const type = typeRaw as QuestionType;
+
+    const content = this.normalizeStr(row['content']);
+    if (!content) throw new Error('Thiếu cột "content"');
+
+    const difficultyId = this.normalizeStr(row['difficultyId']);
+    if (difficultyId && !refs.difficultySet.has(difficultyId)) {
+      throw new Error(`difficultyId "${difficultyId}" không tồn tại`);
+    }
+
+    const options = this.parseOptionsFromRow(row);
+    this.assertOptionsValid(type, options);
+
+    return {
+      type,
+      content,
+      translation: this.normalizeStr(row['translation']) ?? undefined,
+      explanation: this.normalizeStr(row['explanation']) ?? undefined,
+      imageUrl: this.normalizeStr(row['imageUrl']) ?? undefined,
+      audioUrl: this.normalizeStr(row['audioUrl']) ?? undefined,
+      videoUrl: this.normalizeStr(row['videoUrl']) ?? undefined,
+      hint: this.normalizeStr(row['hint']) ?? undefined,
+      points: this.parseOptionalInt(row['points'], 'points'),
+      order: this.parseOptionalInt(row['order'], 'order'),
+      correctAnswer: this.normalizeStr(row['correctAnswer']) ?? undefined,
+      ...(exerciseId ? { exercise: { connect: { id: exerciseId } } } : {}),
+      ...(testSectionId
+        ? { testSection: { connect: { id: testSectionId } } }
+        : {}),
+      ...(difficultyId
+        ? { difficulty: { connect: { id: difficultyId } } }
+        : {}),
+      ...(options && options.length > 0
+        ? { options: { create: options } }
+        : {}),
+    };
+  }
+
+  /** Đọc option1..option6 + correctOptions (1-based index theo số cột). */
+  private parseOptionsFromRow(
+    row: Record<string, unknown>,
+  ): CreateQuestionOptionDto[] | undefined {
+    const correctRaw = this.normalizeStr(row['correctOptions']);
+    const correctIdx = new Set<number>();
+    if (correctRaw) {
+      for (const part of correctRaw.split(',')) {
+        const n = Number(part.trim());
+        if (!Number.isInteger(n) || n < 1 || n > MAX_IMPORT_OPTIONS) {
+          throw new Error(
+            `correctOptions "${correctRaw}" không hợp lệ (dùng số cột option 1..${MAX_IMPORT_OPTIONS}, phân tách bằng dấu phẩy)`,
+          );
+        }
+        correctIdx.add(n);
+      }
+    }
+
+    const options: CreateQuestionOptionDto[] = [];
+    for (let i = 1; i <= MAX_IMPORT_OPTIONS; i++) {
+      const content = this.normalizeStr(row[`option${i}`]);
+      if (!content) continue;
+      options.push({ content, order: i - 1, isCorrect: correctIdx.has(i) });
+    }
+    return options.length > 0 ? options : undefined;
+  }
+
+  private collectColumn(
+    rows: Record<string, unknown>[],
+    key: string,
+  ): string[] {
+    return [
+      ...new Set(
+        rows
+          .map((r) => this.normalizeStr(r[key]))
+          .filter((v): v is string => !!v),
+      ),
+    ];
+  }
+
+  private normalizeStr(value: unknown): string | undefined {
+    if (value == null) return undefined;
+    const s = String(value).trim();
+    return s.length > 0 ? s : undefined;
+  }
+
+  private parseOptionalInt(value: unknown, field: string): number | undefined {
+    const s = this.normalizeStr(value);
+    if (s === undefined) return undefined;
+    const n = Number(s);
+    if (!Number.isInteger(n) || n < 0) {
+      throw new Error(`${field} "${s}" phải là số nguyên ≥ 0`);
+    }
+    return n;
   }
 
   // ----------------- private guards -----------------

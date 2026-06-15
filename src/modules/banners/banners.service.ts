@@ -8,6 +8,9 @@ import { UpdateBannerDto } from './dto/update-banner.dto';
 
 const CACHE_NS = 'cache:banners';
 const CACHE_TTL = 3600;
+// Danh sách client phụ thuộc cửa sổ thời gian (startAt/endAt) → cache ngắn để
+// banner lên/xuống lịch trễ tối đa ~1 phút.
+const CLIENT_CACHE_TTL = 60;
 
 @Injectable()
 export class BannersService {
@@ -95,6 +98,64 @@ export class BannersService {
     });
     await this.invalidate();
     return removed;
+  }
+
+  /**
+   * [CLIENT] Banner đang hiển thị: active, chưa xoá, trong cửa sổ thời gian.
+   * Sắp theo `order` tăng dần.
+   */
+  async findActive(position?: string) {
+    return this.cache.getOrSet(
+      `${CACHE_NS}:client:active:${position ?? ''}`,
+      CLIENT_CACHE_TTL,
+      async () => {
+        const now = new Date();
+        return this.prisma.banner.findMany({
+          where: {
+            isDeleted: false,
+            isActive: true,
+            ...(position ? { position } : {}),
+            AND: [
+              { OR: [{ startAt: null }, { startAt: { lte: now } }] },
+              { OR: [{ endAt: null }, { endAt: { gte: now } }] },
+            ],
+          },
+          orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
+        });
+      },
+    );
+  }
+
+  // [CLIENT] Ghi nhận lượt xem/click.
+  async incrementView(id: string) {
+    return this.bumpCounter(id, 'view');
+  }
+
+  async incrementClick(id: string) {
+    return this.bumpCounter(id, 'click');
+  }
+
+  // Tăng counter atomic. KHÔNG invalidate cache: counter mang tính analytics,
+  // chấp nhận trễ theo TTL để tránh thrash cache khi lưu lượng view/click lớn.
+  private async bumpCounter(id: string, kind: 'view' | 'click') {
+    try {
+      return await this.prisma.banner.update({
+        where: { id },
+        data:
+          kind === 'view'
+            ? { viewCount: { increment: 1 } }
+            : { clickCount: { increment: 1 } },
+        select: { viewCount: true, clickCount: true },
+      });
+    } catch (err) {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2025'
+      ) {
+        throw new NotFoundException('Banner không tồn tại');
+      }
+      throw err;
+    }
   }
 
   private async invalidate(): Promise<void> {

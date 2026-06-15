@@ -6,14 +6,21 @@ import {
   Get,
   HttpStatus,
   Param,
+  ParseFilePipeBuilder,
   ParseIntPipe,
   ParseUUIDPipe,
   Patch,
   Post,
   Query,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import 'multer'; // load type augmentation cho Express.Multer.File
 import {
   ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
   ApiOperation,
   ApiQuery,
   ApiTags,
@@ -23,6 +30,10 @@ import { QuestionsService } from './questions.service';
 import { CreateQuestionDto } from './dto/create-question.dto';
 import { UpdateQuestionDto } from './dto/update-question.dto';
 import { QuestionDto } from './dto/question.dto';
+import {
+  ImportQuestionsDto,
+  ImportQuestionResultDto,
+} from './dto/import-questions.dto';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { Role } from 'src/common/constants/roles.constant';
@@ -49,7 +60,7 @@ export class QuestionsAdminController {
   @ApiQuery({ name: 'type', required: false, enum: QuestionType })
   @ApiQuery({ name: 'exerciseId', required: false, type: String })
   @ApiQuery({ name: 'testSectionId', required: false, type: String })
-  @ApiQuery({ name: 'difficulty', required: false, type: Number })
+  @ApiQuery({ name: 'difficultyId', required: false, type: String })
   @ApiPaginatedResponse(QuestionDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -58,8 +69,7 @@ export class QuestionsAdminController {
     @Query('type') type?: QuestionType,
     @Query('exerciseId') exerciseId?: string,
     @Query('testSectionId') testSectionId?: string,
-    @Query('difficulty', new DefaultValuePipe(0), ParseIntPipe)
-    difficulty?: number,
+    @Query('difficultyId') difficultyId?: string,
   ) {
     return this.questionsService.findAll(
       page,
@@ -68,7 +78,7 @@ export class QuestionsAdminController {
       type,
       exerciseId,
       testSectionId,
-      difficulty && difficulty > 0 ? difficulty : undefined,
+      difficultyId || undefined,
     );
   }
 
@@ -107,5 +117,38 @@ export class QuestionsAdminController {
   @ApiSuccessResponse(QuestionDto)
   remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.questionsService.remove(id);
+  }
+
+  @Post('import')
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ type: ImportQuestionsDto })
+  @ApiOperation({
+    summary:
+      '[ADMIN] Import question từ file Excel (.xlsx). Mỗi row = 1 question.',
+    description:
+      'Parent (1 trong 2): exerciseId hoặc testSectionId. ' +
+      'Cột bắt buộc: type, content. ' +
+      'Cột tuỳ chọn: translation, explanation, imageUrl, audioUrl, videoUrl, ' +
+      'hint, points, difficultyId, order, correctAnswer. ' +
+      'Options: option1..option6 + correctOptions (số cột option đúng, 1-based, ' +
+      'phân tách bằng dấu phẩy — vd "2" hoặc "1,3").',
+  })
+  @ApiSuccessResponse(ImportQuestionResultDto, {
+    status: HttpStatus.CREATED,
+  })
+  importExcel(
+    @UploadedFile(
+      new ParseFilePipeBuilder()
+        .addFileTypeValidator({
+          fileType: /\.(xlsx|xls)$|spreadsheetml|ms-excel/i,
+        })
+        .addMaxSizeValidator({ maxSize: 5 * 1024 * 1024 }) // 5MB
+        .build({ fileIsRequired: true }),
+    )
+    file: Express.Multer.File,
+    @CurrentUser() user: AppUser,
+  ) {
+    return this.questionsService.importExcel(file, user.id);
   }
 }

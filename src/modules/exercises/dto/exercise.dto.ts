@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { SkillType } from '@prisma/client';
+import { RefDto } from 'src/common/dto/reference.dto';
 
 /**
  * Response shape của Exercise. Khớp với Prisma model `Exercise`.
@@ -17,12 +17,10 @@ export class ExerciseDto {
   @ApiPropertyOptional({ nullable: true })
   instructions: string | null;
 
-  @ApiProperty({
-    enum: SkillType,
-    enumName: 'SkillType',
-    example: SkillType.MIXED,
-  })
-  skill: SkillType;
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  skillId: string | null;
+  @ApiPropertyOptional({ type: RefDto, nullable: true })
+  skill: RefDto | null;
 
   @ApiPropertyOptional({ nullable: true, example: 600, description: 'Giây' })
   timeLimit: number | null;

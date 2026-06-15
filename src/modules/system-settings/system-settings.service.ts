@@ -80,6 +80,29 @@ export class SystemSettingsService {
     );
   }
 
+  /**
+   * [CLIENT] Các setting công khai (isPublic=true) cho app/web.
+   * Trả shape gọn (key/value/description/category), sắp theo category→key.
+   */
+  async findPublic() {
+    return this.cache.getOrSet(
+      `${CACHE_NS}:public:all`,
+      CACHE_TTL,
+      async () => {
+        return this.prisma.systemSetting.findMany({
+          where: { isPublic: true },
+          orderBy: [{ category: 'asc' }, { key: 'asc' }],
+          select: {
+            key: true,
+            value: true,
+            description: true,
+            category: true,
+          },
+        });
+      },
+    );
+  }
+
   async create(dto: CreateSystemSettingDto, updatedBy?: string) {
     try {
       const created = await this.prisma.systemSetting.create({

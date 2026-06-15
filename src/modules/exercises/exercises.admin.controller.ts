@@ -18,7 +18,6 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { SkillType } from '@prisma/client';
 import { ExercisesService } from './exercises.service';
 import { CreateExerciseDto } from './dto/create-exercise.dto';
 import { UpdateExerciseDto } from './dto/update-exercise.dto';
@@ -44,7 +43,7 @@ export class ExercisesAdminController {
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'search', required: false, type: String })
-  @ApiQuery({ name: 'skill', required: false, enum: SkillType })
+  @ApiQuery({ name: 'skillId', required: false, type: String })
   @ApiQuery({ name: 'lessonId', required: false, type: String })
   @ApiQuery({ name: 'grammarLessonId', required: false, type: String })
   @ApiQuery({ name: 'readingPassageId', required: false, type: String })
@@ -54,7 +53,7 @@ export class ExercisesAdminController {
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
     @Query('search') search?: string,
-    @Query('skill') skill?: SkillType,
+    @Query('skillId') skillId?: string,
     @Query('lessonId') lessonId?: string,
     @Query('grammarLessonId') grammarLessonId?: string,
     @Query('readingPassageId') readingPassageId?: string,
@@ -64,7 +63,7 @@ export class ExercisesAdminController {
       page,
       limit,
       search,
-      skill,
+      skillId,
       lessonId,
       grammarLessonId,
       readingPassageId,

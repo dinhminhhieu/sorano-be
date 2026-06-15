@@ -3,7 +3,7 @@ import {
   IsOptional,
   IsString,
   IsUrl,
-  Max,
+  IsUUID,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -40,13 +40,10 @@ export class CreateSpeakingPromptDto {
   @MaxLength(255)
   context?: string;
 
-  @ApiPropertyOptional({ example: 1, default: 1, description: '1-5' })
+  @ApiPropertyOptional({ format: 'uuid', description: 'FK Difficulty' })
   @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(5)
-  difficulty?: number;
+  @IsUUID()
+  difficultyId?: string;
 
   @ApiPropertyOptional({ example: 60, default: 60, description: 'Giây' })
   @IsOptional()

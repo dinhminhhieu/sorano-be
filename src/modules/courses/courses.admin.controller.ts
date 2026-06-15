@@ -18,7 +18,6 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { SkillType } from '@prisma/client';
 import { CoursesService } from './courses.service';
 import { CreateCourseDto } from './dto/create-course.dto';
 import { UpdateCourseDto } from './dto/update-course.dto';
@@ -45,16 +44,25 @@ export class CoursesAdminController {
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'search', required: false, type: String })
   @ApiQuery({ name: 'levelId', required: false, type: String })
-  @ApiQuery({ name: 'skill', required: false, enum: SkillType })
+  @ApiQuery({ name: 'skillId', required: false, type: String })
+  @ApiQuery({ name: 'difficultyId', required: false, type: String })
   @ApiPaginatedResponse(CourseDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
     @Query('search') search?: string,
     @Query('levelId') levelId?: string,
-    @Query('skill') skill?: SkillType,
+    @Query('skillId') skillId?: string,
+    @Query('difficultyId') difficultyId?: string,
   ) {
-    return this.coursesService.findAll({ page, limit, search, levelId, skill });
+    return this.coursesService.findAll({
+      page,
+      limit,
+      search,
+      levelId,
+      skillId,
+      difficultyId,
+    });
   }
 
   @Get(':id')

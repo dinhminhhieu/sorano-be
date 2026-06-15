@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { QuestionType } from '@prisma/client';
+import { DifficultyRefDto } from 'src/common/dto/reference.dto';
 import { QuestionOptionDto } from './question-option.dto';
 
 /**
@@ -46,8 +47,10 @@ export class QuestionDto {
   @ApiProperty({ example: 1 })
   points: number;
 
-  @ApiProperty({ example: 1, description: '1-5' })
-  difficulty: number;
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  difficultyId: string | null;
+  @ApiPropertyOptional({ type: DifficultyRefDto, nullable: true })
+  difficulty: DifficultyRefDto | null;
 
   @ApiProperty({ example: 0 })
   order: number;

@@ -45,20 +45,19 @@ export class SpeakingPromptsAdminController {
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'search', required: false, type: String })
-  @ApiQuery({ name: 'difficulty', required: false, type: Number })
+  @ApiQuery({ name: 'difficultyId', required: false, type: String })
   @ApiPaginatedResponse(SpeakingPromptDto)
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
     @Query('search') search?: string,
-    @Query('difficulty', new DefaultValuePipe(0), ParseIntPipe)
-    difficulty?: number,
+    @Query('difficultyId') difficultyId?: string,
   ) {
     return this.speakingPromptsService.findAll(
       page,
       limit,
       search,
-      difficulty && difficulty > 0 ? difficulty : undefined,
+      difficultyId || undefined,
     );
   }
 

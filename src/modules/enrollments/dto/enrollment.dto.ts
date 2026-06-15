@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ProgressStatus, SkillType } from '@prisma/client';
+import { ProgressStatus } from '@prisma/client';
+import { RefDto } from 'src/common/dto/reference.dto';
 
 /**
  * Tóm tắt course đính kèm trong response enrollment (list của user).
@@ -17,12 +18,8 @@ export class EnrollmentCourseSummaryDto {
   @ApiPropertyOptional({ nullable: true })
   thumbnailUrl: string | null;
 
-  @ApiProperty({
-    enum: SkillType,
-    enumName: 'SkillType',
-    example: SkillType.MIXED,
-  })
-  skill: SkillType;
+  @ApiPropertyOptional({ type: RefDto, nullable: true })
+  skill: RefDto | null;
 
   @ApiProperty({ example: 12 })
   totalLessons: number;

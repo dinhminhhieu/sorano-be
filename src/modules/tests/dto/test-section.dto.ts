@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ScoringMode, SkillType } from '@prisma/client';
+import { ScoringMode } from '@prisma/client';
+import { RefDto } from 'src/common/dto/reference.dto';
 
 /**
  * Response shape của TestSection. Khớp với Prisma model `TestSection`.
@@ -17,12 +18,10 @@ export class TestSectionDto {
   @ApiPropertyOptional({ nullable: true })
   description: string | null;
 
-  @ApiProperty({
-    enum: SkillType,
-    enumName: 'SkillType',
-    example: SkillType.LISTENING,
-  })
-  skill: SkillType;
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  skillId: string | null;
+  @ApiPropertyOptional({ type: RefDto, nullable: true })
+  skill: RefDto | null;
 
   @ApiProperty({ example: 45 })
   durationMinutes: number;

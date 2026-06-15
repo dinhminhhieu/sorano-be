@@ -108,7 +108,7 @@ export class TestAttemptsService {
         id: s.id,
         name: s.name,
         description: s.description,
-        skill: s.skill,
+        skillId: s.skillId,
         durationMinutes: s.durationMinutes,
         order: s.order,
         instructions: s.instructions,

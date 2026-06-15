@@ -62,7 +62,7 @@ export class ExerciseAttemptsService {
         title: exercise.title,
         description: exercise.description,
         instructions: exercise.instructions,
-        skill: exercise.skill,
+        skillId: exercise.skillId,
         timeLimit: exercise.timeLimit,
         passingScore: exercise.passingScore,
         shuffleQuestions: exercise.shuffleQuestions,

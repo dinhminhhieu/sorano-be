@@ -4,9 +4,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, SectionResultType, SkillType } from '@prisma/client';
+import { Prisma, SectionResultType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildPaginationMeta } from '../../common/dto/pagination-meta.dto';
+import { REF_SELECT } from '../../common/dto/reference.dto';
 import { CreateSectionConversionTableDto } from './dto/create-section-conversion-table.dto';
 import { UpdateSectionConversionTableDto } from './dto/update-section-conversion-table.dto';
 import { CreateSectionConversionRuleDto } from './dto/create-section-conversion-rule.dto';
@@ -24,12 +25,12 @@ export class ScoreConversionTablesService {
     page = 1,
     limit = 20,
     resultType?: SectionResultType,
-    skill?: SkillType,
+    skillId?: string,
   ) {
     const where: Prisma.SectionConversionTableWhereInput = {
       isDeleted: false,
       ...(resultType ? { resultType } : {}),
-      ...(skill ? { skill } : {}),
+      ...(skillId ? { skillId } : {}),
     };
     const [items, total] = await Promise.all([
       this.prisma.sectionConversionTable.findMany({
@@ -37,7 +38,10 @@ export class ScoreConversionTablesService {
         skip: (page - 1) * limit,
         take: limit,
         orderBy: { createdAt: 'desc' },
-        include: { _count: { select: { rules: true } } },
+        include: {
+          skill: { select: REF_SELECT },
+          _count: { select: { rules: true } },
+        },
       }),
       this.prisma.sectionConversionTable.count({ where }),
     ]);
@@ -48,6 +52,7 @@ export class ScoreConversionTablesService {
     const table = await this.prisma.sectionConversionTable.findUnique({
       where: { id },
       include: {
+        skill: { select: REF_SELECT },
         rules: { orderBy: [{ order: 'asc' }, { rawMin: 'asc' }] },
       },
     });

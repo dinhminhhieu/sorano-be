@@ -14,7 +14,6 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { SkillType } from '@prisma/client';
 import { CoursesService } from './courses.service';
 import { CourseDto } from './dto/course.dto';
 import {
@@ -34,7 +33,7 @@ export class CoursesController {
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'search', required: false, type: String })
   @ApiQuery({ name: 'levelId', required: false, type: String })
-  @ApiQuery({ name: 'skill', required: false, enum: SkillType })
+  @ApiQuery({ name: 'skillId', required: false, type: String })
   @ApiQuery({ name: 'isFeatured', required: false, type: Boolean })
   @ApiPaginatedResponse(CourseDto)
   findAll(
@@ -42,7 +41,7 @@ export class CoursesController {
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
     @Query('search') search?: string,
     @Query('levelId') levelId?: string,
-    @Query('skill') skill?: SkillType,
+    @Query('skillId') skillId?: string,
     @Query('isFeatured', new DefaultValuePipe(undefined), ParseBoolPipe)
     isFeatured?: boolean,
   ) {
@@ -51,7 +50,7 @@ export class CoursesController {
       limit,
       search,
       levelId,
-      skill,
+      skillId,
       isFeatured,
     });
   }

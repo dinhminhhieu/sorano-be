@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -12,6 +13,18 @@ import { UpdateAppVersionDto } from './dto/update-app-version.dto';
 
 const CACHE_NS = 'cache:app-versions';
 const CACHE_TTL = 3600;
+
+const SEMVER = /^\d+\.\d+\.\d+$/;
+
+/** So sánh 2 chuỗi semver "x.y.z": trả -1 nếu a<b, 0 nếu bằng, 1 nếu a>b. */
+function compareSemver(a: string, b: string): number {
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    if (pa[i] !== pb[i]) return pa[i] < pb[i] ? -1 : 1;
+  }
+  return 0;
+}
 
 @Injectable()
 export class AppVersionsService {
@@ -58,6 +71,61 @@ export class AppVersionsService {
         return v;
       },
     );
+  }
+
+  /**
+   * [CLIENT] Mobile gọi khi khởi động để biết có bản mới / có buộc update không.
+   * Tính sẵn `hasUpdate` & `mustUpdate` dựa trên bản active mới nhất của platform.
+   */
+  async checkVersion(platform: DevicePlatform, currentVersion?: string) {
+    if (currentVersion && !SEMVER.test(currentVersion)) {
+      throw new BadRequestException('currentVersion phải dạng semver "x.y.z"');
+    }
+
+    const latest = await this.cache.getOrSet(
+      `${CACHE_NS}:client:latest:${platform}`,
+      CACHE_TTL,
+      () =>
+        this.prisma.appVersion.findFirst({
+          where: { platform, isActive: true },
+          orderBy: [{ buildNumber: 'desc' }, { releasedAt: 'desc' }],
+        }),
+    );
+
+    if (!latest) {
+      return {
+        platform,
+        currentVersion: currentVersion ?? null,
+        latestVersion: null,
+        latestBuildNumber: null,
+        minVersion: null,
+        releaseNotes: null,
+        hasUpdate: false,
+        mustUpdate: false,
+      };
+    }
+
+    const hasUpdate = currentVersion
+      ? compareSemver(currentVersion, latest.version) < 0
+      : false;
+
+    const belowMin =
+      !!currentVersion &&
+      !!latest.minVersion &&
+      compareSemver(currentVersion, latest.minVersion) < 0;
+
+    const mustUpdate = (hasUpdate && latest.forceUpdate) || belowMin;
+
+    return {
+      platform,
+      currentVersion: currentVersion ?? null,
+      latestVersion: latest.version,
+      latestBuildNumber: latest.buildNumber,
+      minVersion: latest.minVersion,
+      releaseNotes: latest.releaseNotes,
+      hasUpdate,
+      mustUpdate,
+    };
   }
 
   async create(dto: CreateAppVersionDto) {

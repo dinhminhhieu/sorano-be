@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { DifficultyRefDto } from 'src/common/dto/reference.dto';
 
 /**
  * Response shape của SpeakingPrompt. Khớp với Prisma model `SpeakingPrompt`.
@@ -25,8 +26,10 @@ export class SpeakingPromptDto {
   @ApiPropertyOptional({ nullable: true })
   context: string | null;
 
-  @ApiProperty({ example: 1, description: '1-5' })
-  difficulty: number;
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  difficultyId: string | null;
+  @ApiPropertyOptional({ type: DifficultyRefDto, nullable: true })
+  difficulty: DifficultyRefDto | null;
 
   @ApiProperty({ example: 60, description: 'Max duration (seconds)' })
   maxDuration: number;

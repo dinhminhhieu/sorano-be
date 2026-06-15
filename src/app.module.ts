@@ -20,6 +20,9 @@ import { AuditLogsModule } from './modules/audit-logs/audit-logs.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { LevelsModule } from './modules/levels/levels.module';
 import { TopicsModule } from './modules/topics/topics.module';
+import { SkillsModule } from './modules/skills/skills.module';
+import { LessonTypesModule } from './modules/lesson-types/lesson-types.module';
+import { DifficultiesModule } from './modules/difficulties/difficulties.module';
 import { MediaModule } from './modules/media/media.module';
 import { VocabulariesModule } from './modules/vocabularies/vocabularies.module';
 import { CoursesModule } from './modules/courses/courses.module';
@@ -35,6 +38,7 @@ import { QuestionsModule } from './modules/questions/questions.module';
 import { TestsModule } from './modules/tests/tests.module';
 import { SystemSettingsModule } from './modules/system-settings/system-settings.module';
 import { BannersModule } from './modules/banners/banners.module';
+import { OnboardingModule } from './modules/onboarding/onboarding.module';
 import { AnnouncementsModule } from './modules/announcements/announcements.module';
 import { FaqsModule } from './modules/faqs/faqs.module';
 import { AppVersionsModule } from './modules/app-versions/app-versions.module';
@@ -49,6 +53,8 @@ import { GrammarProgressModule } from './modules/grammar-progress/grammar-progre
 import { ExerciseAttemptsModule } from './modules/exercise-attempts/exercise-attempts.module';
 import { WritingSubmissionsModule } from './modules/writing-submissions/writing-submissions.module';
 import { TestAttemptsModule } from './modules/test-attempts/test-attempts.module';
+import { DevicesModule } from './modules/devices/devices.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 
 // Global providers
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
@@ -99,6 +105,9 @@ import { RedisService } from './redis/redis.service';
     AdminModule,
     LevelsModule,
     TopicsModule,
+    SkillsModule,
+    LessonTypesModule,
+    DifficultiesModule,
     MediaModule,
     VocabulariesModule,
     CoursesModule,
@@ -114,6 +123,7 @@ import { RedisService } from './redis/redis.service';
     TestsModule,
     SystemSettingsModule,
     BannersModule,
+    OnboardingModule,
     AnnouncementsModule,
     FaqsModule,
     AppVersionsModule,
@@ -130,6 +140,10 @@ import { RedisService } from './redis/redis.service';
     ExerciseAttemptsModule,
     WritingSubmissionsModule,
     TestAttemptsModule,
+
+    // Mobile: push devices + notifications
+    DevicesModule,
+    NotificationsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },
