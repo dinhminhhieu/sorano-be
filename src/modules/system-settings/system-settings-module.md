@@ -27,9 +27,10 @@ Xem [prisma/schema.prisma](../../../prisma/schema.prisma) — model `SystemSetti
 - Client endpoint: `@Public()` — chỉ trả các setting đã đánh dấu `isPublic=true`. Setting bí mật (api key, secret...) phải để `isPublic=false` (mặc định) → KHÔNG bao giờ lọt ra endpoint này.
 
 ## 5. DTOs và Validation
-- `CreateSystemSettingDto`: key (snake_case, max 120), value (JSON), description?, category?, isPublic?.
+- `CreateSystemSettingDto`: key (snake_case, max 120), value (JSON), `dataType?` (enum `SettingDataType`, default STRING), description?, category?, isPublic?.
 - `UpdateSystemSettingDto`: PartialType (omit `key`).
-- `PublicSystemSettingDto`: shape client rút gọn (key/value/description/category).
+- `PublicSystemSettingDto`: shape client rút gọn (key/value/**dataType**/description/category).
+- `dataType` (STRING/NUMBER/BOOLEAN/COLOR/IMAGE/JSON): chỉ là **gợi ý widget** cho admin form (color picker, image upload, switch...). `value` vẫn lưu JSON; BE KHÔNG ép `value` khớp `dataType` (FE chịu trách nhiệm gửi đúng kiểu).
 
 ## 6. Môi trường (.env)
 Không có biến .env riêng. Bản thân module này quản lý config động.

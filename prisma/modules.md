@@ -138,6 +138,8 @@ Mọi phiên chấm tự luận đều đi qua `GradingSession` (thay thế hoà
 ## 14. Admin / System
 
 - **AuditLog** — log action của admin (action, method, endpoint, statusCode, ipAddress, userAgent, metadata JSON).
+- **EmailLog** — lịch sử admin gửi email. `batchId` group 1 lần gửi, `recipientUserId` **nullable** (null khi gửi tới email nhập tay), `recipientEmail` snapshot, `status` (`SENT`/`FAILED`, enum `EmailStatus`), `sentByAdminId`. Xem `src/modules/admin/emails-module.md`.
+- **EmailTemplate** — mẫu email HTML tái sử dụng (name, subject, body @db.Text, isActive). Soft delete. Admin CRUD tại `admin/email-templates`.
 - **SystemSetting** — key-value setting toàn hệ thống. `isPublic` quyết định client có đọc được không.
 - **Banner** — banner UI có lịch start/end, click/view tracking.
 - **Announcement** — thông báo broadcast (`audience`: all/premium/free).

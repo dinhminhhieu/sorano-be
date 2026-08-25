@@ -40,6 +40,7 @@ import { SystemSettingsModule } from './modules/system-settings/system-settings.
 import { BannersModule } from './modules/banners/banners.module';
 import { OnboardingModule } from './modules/onboarding/onboarding.module';
 import { AnnouncementsModule } from './modules/announcements/announcements.module';
+import { NewsModule } from './modules/news/news.module';
 import { FaqsModule } from './modules/faqs/faqs.module';
 import { AppVersionsModule } from './modules/app-versions/app-versions.module';
 import { OverallAggregationRulesModule } from './modules/overall-aggregation-rules/overall-aggregation-rules.module';
@@ -55,6 +56,7 @@ import { WritingSubmissionsModule } from './modules/writing-submissions/writing-
 import { TestAttemptsModule } from './modules/test-attempts/test-attempts.module';
 import { DevicesModule } from './modules/devices/devices.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { BadgesModule } from './modules/badges/badges.module';
 
 // Global providers
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
@@ -125,6 +127,7 @@ import { RedisService } from './redis/redis.service';
     BannersModule,
     OnboardingModule,
     AnnouncementsModule,
+    NewsModule,
     FaqsModule,
     AppVersionsModule,
     OverallAggregationRulesModule,
@@ -144,6 +147,7 @@ import { RedisService } from './redis/redis.service';
     // Mobile: push devices + notifications
     DevicesModule,
     NotificationsModule,
+    BadgesModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

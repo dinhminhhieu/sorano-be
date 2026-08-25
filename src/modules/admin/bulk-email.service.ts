@@ -62,6 +62,10 @@ export class BulkEmailService {
       }
     }
 
+    this.logger.log(
+      `Batch ${batchId}: gửi ${sent}/${recipients.length} thành công, ${failed} lỗi`,
+    );
+
     return { batchId, total: recipients.length, sent, failed };
   }
 
@@ -93,25 +97,43 @@ export class BulkEmailService {
 
   private async resolveRecipients(
     dto: SendBulkEmailDto,
-  ): Promise<{ id: string; email: string }[]> {
+  ): Promise<{ id: string | null; email: string }[]> {
+    // EMAILS: địa chỉ nhập tay, không gắn user → recipientUserId = null
+    if (dto.target === EmailTargetType.EMAILS) {
+      if (!dto.emails || dto.emails.length === 0) {
+        throw new BadRequestException('emails là bắt buộc khi target=EMAILS');
+      }
+      const unique = [
+        ...new Set(dto.emails.map((e) => e.trim().toLowerCase())),
+      ];
+      return unique.map((email) => ({ id: null, email }));
+    }
+
+    // Các target còn lại đều resolve từ bảng User active
+    const where: Prisma.UserWhereInput = { isActive: true, isDeleted: false };
+
     if (dto.target === EmailTargetType.USER_IDS) {
       if (!dto.userIds || dto.userIds.length === 0) {
         throw new BadRequestException(
           'userIds là bắt buộc khi target=USER_IDS',
         );
       }
-      return this.prisma.user.findMany({
-        where: {
-          id: { in: dto.userIds },
-          isActive: true,
-          isDeleted: false,
-        },
-        select: { id: true, email: true },
-      });
+      where.id = { in: dto.userIds };
+    } else if (dto.target === EmailTargetType.ROLE) {
+      if (!dto.role) {
+        throw new BadRequestException('role là bắt buộc khi target=ROLE');
+      }
+      where.role = dto.role;
+    } else if (dto.target === EmailTargetType.LEVEL) {
+      if (!dto.levelId) {
+        throw new BadRequestException('levelId là bắt buộc khi target=LEVEL');
+      }
+      where.levelId = dto.levelId;
     }
+    // ALL_USERS: giữ nguyên where (mọi user active)
 
     return this.prisma.user.findMany({
-      where: { isActive: true, isDeleted: false },
+      where,
       select: { id: true, email: true },
     });
   }

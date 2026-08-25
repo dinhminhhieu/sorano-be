@@ -11,8 +11,12 @@ export class EmailLogDto {
   })
   batchId: string;
 
-  @ApiProperty({ format: 'uuid' })
-  recipientUserId: string;
+  @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    description: 'null khi gửi tới email nhập tay (không gắn user)',
+  })
+  recipientUserId: string | null;
 
   @ApiProperty({ example: 'student@example.com' })
   recipientEmail: string;

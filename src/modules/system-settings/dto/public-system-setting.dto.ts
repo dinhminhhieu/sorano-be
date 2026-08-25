@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { SettingDataType } from '@prisma/client';
 
 /**
  * Shape rút gọn cho client: chỉ những field cần để app đọc config.
@@ -13,6 +14,13 @@ export class PublicSystemSettingDto {
     example: 'Sorano',
   })
   value: unknown;
+
+  @ApiProperty({
+    enum: SettingDataType,
+    enumName: 'SettingDataType',
+    example: SettingDataType.STRING,
+  })
+  dataType: SettingDataType;
 
   @ApiPropertyOptional({ nullable: true })
   description: string | null;

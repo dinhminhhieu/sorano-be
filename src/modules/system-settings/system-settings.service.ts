@@ -95,6 +95,7 @@ export class SystemSettingsService {
           select: {
             key: true,
             value: true,
+            dataType: true,
             description: true,
             category: true,
           },

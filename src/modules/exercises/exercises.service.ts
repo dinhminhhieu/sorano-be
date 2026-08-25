@@ -58,6 +58,54 @@ export class ExercisesService {
     return exercise;
   }
 
+  // CLIENT: exercise đang active gắn với 1 nguồn content (lesson/grammar/reading/listening).
+  async findForClient(filters: {
+    lessonId?: string;
+    grammarLessonId?: string;
+    readingPassageId?: string;
+    listeningTrackId?: string;
+    skillId?: string;
+  }) {
+    const where: Prisma.ExerciseWhereInput = {
+      isDeleted: false,
+      status: true,
+      ...(filters.lessonId ? { lessonId: filters.lessonId } : {}),
+      ...(filters.grammarLessonId
+        ? { grammarLessonId: filters.grammarLessonId }
+        : {}),
+      ...(filters.readingPassageId
+        ? { readingPassageId: filters.readingPassageId }
+        : {}),
+      ...(filters.listeningTrackId
+        ? { listeningTrackId: filters.listeningTrackId }
+        : {}),
+      ...(filters.skillId ? { skillId: filters.skillId } : {}),
+    };
+    return this.prisma.exercise.findMany({
+      where,
+      include: {
+        skill: { select: REF_SELECT },
+        _count: { select: { questions: true } },
+      },
+      orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
+    });
+  }
+
+  // CLIENT: chi tiết exercise (chỉ khi active) — không kèm câu hỏi/đáp án.
+  async findByIdForClient(id: string) {
+    const exercise = await this.prisma.exercise.findFirst({
+      where: { id, isDeleted: false, status: true },
+      include: {
+        skill: { select: REF_SELECT },
+        _count: { select: { questions: true } },
+      },
+    });
+    if (!exercise) {
+      throw new NotFoundException('Exercise không tồn tại');
+    }
+    return exercise;
+  }
+
   async create(dto: CreateExerciseDto, createdBy?: string) {
     return this.prisma.exercise.create({
       data: { ...dto, createdBy },

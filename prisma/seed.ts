@@ -1,6 +1,7 @@
 import {
   PrismaClient,
   Prisma,
+  SettingDataType,
   SectionResultType,
   OverallAggregationMethod,
   RubricAggregationMethod,
@@ -50,6 +51,7 @@ const systemSettings = [
   {
     key: 'app_name',
     value: 'Sorano',
+    dataType: SettingDataType.STRING,
     category: 'general',
     isPublic: true,
     description: 'Tên ứng dụng',
@@ -58,20 +60,31 @@ const systemSettings = [
     key: 'app_description',
     value:
       'Học tiếng Anh mỗi ngày — bài học, từ vựng và luyện thi trong một app.',
+    dataType: SettingDataType.STRING,
     category: 'general',
     isPublic: true,
     description: 'Mô tả ngắn về ứng dụng',
   },
   {
     key: 'primary_color',
-    value: '#4F46E5',
+    value: '#2563EB',
+    dataType: SettingDataType.COLOR,
     category: 'ui',
     isPublic: true,
     description: 'Màu chủ đạo (hex)',
   },
   {
+    key: 'app_logo',
+    value: '',
+    dataType: SettingDataType.IMAGE,
+    category: 'general',
+    isPublic: true,
+    description: 'Logo ứng dụng (URL ảnh)',
+  },
+  {
     key: 'support_email',
     value: 'support@sorano.app',
+    dataType: SettingDataType.STRING,
     category: 'general',
     isPublic: true,
     description: 'Email hỗ trợ',
@@ -367,6 +380,7 @@ async function seedSystemSettings() {
       where: { key: s.key },
       update: {
         value: s.value,
+        dataType: s.dataType,
         category: s.category,
         isPublic: s.isPublic,
         description: s.description,
@@ -374,6 +388,7 @@ async function seedSystemSettings() {
       create: {
         key: s.key,
         value: s.value,
+        dataType: s.dataType,
         category: s.category,
         isPublic: s.isPublic,
         description: s.description,
@@ -506,12 +521,125 @@ async function seedRubrics() {
   }
 }
 
+// Tin tức mẫu (port từ mock cũ của mobile). id là UUID cố định để upsert
+// idempotent + hợp lệ với ParseUUIDPipe của endpoint client `GET /news/:id`.
+const newsImg = (seed: string) => `https://picsum.photos/seed/${seed}/800/450`;
+
+const newsArticles = [
+  {
+    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+    title: '5 mẹo ghi nhớ từ vựng tiếng Anh lâu hơn gấp 3 lần',
+    summary:
+      'Học từ vựng mãi không nhớ? Áp dụng 5 nguyên tắc khoa học dưới đây để ghi nhớ bền vững.',
+    imageUrl: newsImg('sorano-vocab'),
+    category: 'Từ vựng',
+    author: 'Sorano Team',
+    publishedAt: new Date('2026-07-06T08:00:00.000Z'),
+    content:
+      '<p>Ghi nhớ từ vựng hiệu quả không nằm ở việc học nhiều, mà ở việc học <strong>đúng cách</strong>. Dưới đây là 5 nguyên tắc đã được chứng minh:</p>' +
+      '<h3>1. Lặp lại ngắt quãng (Spaced Repetition)</h3>' +
+      '<p>Ôn lại từ đúng thời điểm sắp quên giúp bộ não củng cố trí nhớ dài hạn.</p>' +
+      '<h3>2. Học theo ngữ cảnh</h3>' +
+      '<p>Đặt từ vào câu ví dụ cụ thể thay vì học từ đơn lẻ.</p>' +
+      '<ul><li>Liên kết từ với hình ảnh</li><li>Học theo cụm (collocations)</li><li>Dùng từ ngay trong ngày</li></ul>' +
+      '<p>Kiên trì 15 phút mỗi ngày sẽ tạo khác biệt rõ rệt sau một tháng.</p>',
+  },
+  {
+    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2',
+    title: 'Lộ trình luyện thi IELTS 6.5 trong 3 tháng cho người mất gốc',
+    summary:
+      'Kế hoạch chi tiết theo tuần, tập trung vào 4 kỹ năng và chiến lược làm bài thông minh.',
+    imageUrl: newsImg('sorano-ielts'),
+    category: 'Luyện thi',
+    author: 'Cô Linh Nguyễn',
+    publishedAt: new Date('2026-07-04T02:30:00.000Z'),
+    content:
+      '<p>Đạt <strong>IELTS 6.5</strong> trong 3 tháng là mục tiêu khả thi nếu bạn có lộ trình rõ ràng và kỷ luật.</p>' +
+      '<h3>Tháng 1 — Xây nền</h3>' +
+      '<p>Củng cố ngữ pháp cơ bản và 1000 từ vựng học thuật thông dụng.</p>' +
+      '<h3>Tháng 2 — Kỹ năng</h3>' +
+      '<p>Luyện đều 4 kỹ năng, mỗi ngày 1 bài Listening + 1 bài Reading.</p>' +
+      '<h3>Tháng 3 — Chiến thuật phòng thi</h3>' +
+      '<p>Làm đề full-test theo giờ thật, rút kinh nghiệm sau mỗi lần.</p>',
+  },
+  {
+    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3',
+    title: 'Vì sao nghe tiếng Anh mãi không hiểu? 3 sai lầm phổ biến',
+    summary:
+      'Nghe nhiều nhưng không tiến bộ thường đến từ cách luyện sai. Cùng tìm ra vấn đề.',
+    imageUrl: newsImg('sorano-listening'),
+    category: 'Luyện nghe',
+    author: 'Sorano Team',
+    publishedAt: new Date('2026-07-02T09:15:00.000Z'),
+    content:
+      '<p>Nhiều người nghe hàng giờ mỗi ngày nhưng vẫn không cải thiện. Nguyên nhân thường là:</p>' +
+      '<ul><li>Nghe thụ động, không tập trung</li><li>Chọn tài liệu quá khó so với trình độ</li><li>Không luyện chép chính tả (dictation)</li></ul>' +
+      '<p>Hãy bắt đầu với nội dung vừa sức, nghe chủ động và kiểm tra lại bằng transcript.</p>',
+  },
+  {
+    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4',
+    title: 'Cách phát âm chuẩn: bắt đầu từ đâu?',
+    summary:
+      'Phát âm tốt giúp bạn tự tin giao tiếp. Bắt đầu với bảng IPA và các âm khó với người Việt.',
+    imageUrl: newsImg('sorano-speaking'),
+    category: 'Phát âm',
+    author: 'Thầy David',
+    publishedAt: new Date('2026-06-29T06:00:00.000Z'),
+    content:
+      '<p>Phát âm là nền tảng của giao tiếp. Đừng bỏ qua giai đoạn này!</p>' +
+      '<h3>Học bảng phiên âm IPA</h3>' +
+      '<p>Nắm 44 âm trong tiếng Anh giúp bạn đọc đúng bất kỳ từ nào.</p>' +
+      '<h3>Chú ý các âm khó</h3>' +
+      '<p>Người Việt thường nhầm các âm cuối như /s/, /z/, /t/, /d/ và các âm /θ/, /ð/.</p>',
+  },
+  {
+    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa5',
+    title: 'Tiếng Anh giao tiếp: 20 mẫu câu dùng hằng ngày',
+    summary:
+      'Bộ câu giao tiếp thông dụng giúp bạn phản xạ nhanh trong các tình huống quen thuộc.',
+    imageUrl: newsImg('sorano-comm'),
+    category: 'Giao tiếp',
+    author: 'Sorano Team',
+    publishedAt: new Date('2026-06-25T04:45:00.000Z'),
+    content:
+      '<p>Giao tiếp trôi chảy bắt đầu từ những mẫu câu quen thuộc. Hãy học thuộc và dùng thường xuyên.</p>' +
+      '<blockquote>“Practice makes perfect.” — Luyện tập tạo nên sự hoàn hảo.</blockquote>' +
+      '<p>Đừng sợ sai — nói nhiều là cách nhanh nhất để tiến bộ.</p>',
+  },
+  {
+    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa6',
+    title: 'Grammar tips: phân biệt Present Perfect và Past Simple',
+    summary:
+      'Hai thì dễ nhầm nhất khi mới học. Nắm quy tắc và dấu hiệu nhận biết chỉ trong 5 phút.',
+    imageUrl: newsImg('sorano-grammar'),
+    category: 'Ngữ pháp',
+    author: 'Cô Linh Nguyễn',
+    publishedAt: new Date('2026-06-22T07:20:00.000Z'),
+    content:
+      '<p><strong>Past Simple</strong> dùng cho hành động đã kết thúc ở quá khứ với thời điểm xác định.</p>' +
+      '<p><strong>Present Perfect</strong> dùng cho hành động có liên hệ tới hiện tại, không nêu thời điểm cụ thể.</p>' +
+      '<ul><li>Yesterday, last week → Past Simple</li><li>Already, yet, just, ever → Present Perfect</li></ul>',
+  },
+];
+
+async function seedNews() {
+  for (const n of newsArticles) {
+    const { id, ...rest } = n;
+    await prisma.news.upsert({
+      where: { id },
+      update: rest,
+      create: n,
+    });
+  }
+}
+
 async function main() {
   await seedBaseData();
   await seedSystemSettings();
   await seedConversionTables();
   await seedAggregationRules();
   await seedRubrics();
+  await seedNews();
 
   const criteriaCount = rubrics.reduce(
     (sum, r) => sum + r.version.criteria.length,
@@ -520,7 +648,8 @@ async function main() {
   console.log(
     `Seeded: ${skills.length} skills, ${lessonTypes.length} lesson types, ${difficulties.length} difficulties, ` +
       `${systemSettings.length} system settings, ${conversionTables.length} conversion tables, ` +
-      `${aggregationRules.length} aggregation rules, ${rubrics.length} rubrics (${criteriaCount} criteria)`,
+      `${aggregationRules.length} aggregation rules, ${rubrics.length} rubrics (${criteriaCount} criteria), ` +
+      `${newsArticles.length} news`,
   );
 }
 

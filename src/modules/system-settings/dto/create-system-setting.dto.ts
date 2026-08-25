@@ -1,6 +1,7 @@
 import {
   IsBoolean,
   IsDefined,
+  IsEnum,
   IsOptional,
   IsString,
   Matches,
@@ -8,6 +9,7 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
+import { SettingDataType } from '@prisma/client';
 
 export class CreateSystemSettingDto {
   @ApiProperty({
@@ -28,6 +30,16 @@ export class CreateSystemSettingDto {
   })
   @IsDefined({ message: 'value là bắt buộc' })
   value: unknown;
+
+  @ApiPropertyOptional({
+    enum: SettingDataType,
+    enumName: 'SettingDataType',
+    default: SettingDataType.STRING,
+    description: 'Kiểu dữ liệu (gợi ý widget admin). Mặc định STRING.',
+  })
+  @IsOptional()
+  @IsEnum(SettingDataType)
+  dataType?: SettingDataType;
 
   @ApiPropertyOptional({ example: 'Bật/tắt chế độ bảo trì toàn hệ thống' })
   @IsOptional()

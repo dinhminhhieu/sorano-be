@@ -9,12 +9,19 @@ import { tap } from 'rxjs/operators';
 import { Request, Response } from 'express';
 import { AuditLogsService } from '../../modules/audit-logs/audit-logs.service';
 
+// Chỉ ghi audit log cho các method thay đổi dữ liệu, bỏ GET để giảm tải DB.
+const AUDITED_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
 @Injectable()
 export class AuditLogInterceptor implements NestInterceptor {
   constructor(private readonly auditLogsService: AuditLogsService) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const request = context.switchToHttp().getRequest<Request>();
+
+    if (!AUDITED_METHODS.has(request.method)) {
+      return next.handle();
+    }
 
     return next.handle().pipe(
       tap({

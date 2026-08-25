@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { SettingDataType } from '@prisma/client';
 
 /**
  * Response shape của SystemSetting. Khớp với Prisma model `SystemSetting`.
@@ -15,6 +16,14 @@ export class SystemSettingDto {
     example: false,
   })
   value: unknown;
+
+  @ApiProperty({
+    enum: SettingDataType,
+    enumName: 'SettingDataType',
+    description: 'Kiểu dữ liệu → quyết định widget input bên admin',
+    example: SettingDataType.STRING,
+  })
+  dataType: SettingDataType;
 
   @ApiPropertyOptional({ nullable: true })
   description: string | null;

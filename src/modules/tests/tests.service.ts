@@ -69,6 +69,59 @@ export class TestsService {
     return test;
   }
 
+  // CLIENT: chỉ test đang published + active.
+  async findForClient(
+    page = 1,
+    limit = 20,
+    search?: string,
+    type?: TestType,
+    levelId?: string,
+  ) {
+    const where: Prisma.TestWhereInput = {
+      isDeleted: false,
+      status: true,
+      isPublished: true,
+      ...(search ? { title: { contains: search, mode: 'insensitive' } } : {}),
+      ...(type ? { type } : {}),
+      ...(levelId ? { levelId } : {}),
+    };
+    const [items, total] = await Promise.all([
+      this.prisma.test.findMany({
+        where,
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          level: { select: { id: true, cefrLevel: true, name: true } },
+          _count: { select: { sections: true } },
+        },
+      }),
+      this.prisma.test.count({ where }),
+    ]);
+    return { items, meta: buildPaginationMeta(total, page, limit) };
+  }
+
+  // CLIENT: chi tiết test (chỉ khi published) — kèm sections tóm tắt, KHÔNG câu hỏi.
+  async findByIdForClient(id: string) {
+    const test = await this.prisma.test.findFirst({
+      where: { id, isDeleted: false, status: true, isPublished: true },
+      include: {
+        level: { select: { id: true, cefrLevel: true, name: true } },
+        sections: {
+          orderBy: { order: 'asc' },
+          include: {
+            skill: { select: REF_SELECT },
+            _count: { select: { questions: true } },
+          },
+        },
+      },
+    });
+    if (!test) {
+      throw new NotFoundException('Test không tồn tại');
+    }
+    return test;
+  }
+
   async create(dto: CreateTestDto, createdBy?: string) {
     try {
       return await this.prisma.test.create({

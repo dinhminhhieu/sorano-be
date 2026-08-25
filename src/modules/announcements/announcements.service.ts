@@ -5,6 +5,7 @@ import { CacheService } from '../../redis/cache.service';
 import { buildPaginationMeta } from '../../common/dto/pagination-meta.dto';
 import { CreateAnnouncementDto } from './dto/create-announcement.dto';
 import { UpdateAnnouncementDto } from './dto/update-announcement.dto';
+import { badgeCacheKey } from '../badges/badge-cache';
 
 const CACHE_NS = 'cache:announcements';
 const CACHE_TTL = 3600;
@@ -197,6 +198,7 @@ export class AnnouncementsService {
       create: { userId, announcementId: id },
       update: {},
     });
+    await this.cache.del(badgeCacheKey(userId));
     return this.unreadCount(userId);
   }
 

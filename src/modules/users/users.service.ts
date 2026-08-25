@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildPaginationMeta } from '../../common/dto/pagination-meta.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
-import { User } from '@prisma/client';
+import { Prisma, User } from '@prisma/client';
 import { Role } from '../../common/constants/roles.constant';
 
 @Injectable()
@@ -26,8 +26,16 @@ export class UsersService {
   }
 
   // ADMIN ONLY
-  async findAll(page = 1, limit = 20) {
-    const where = { isDeleted: false };
+  async findAll(page = 1, limit = 20, search?: string) {
+    const where: Prisma.UserWhereInput = {
+      isDeleted: false,
+      ...(search && {
+        OR: [
+          { email: { contains: search, mode: 'insensitive' } },
+          { displayName: { contains: search, mode: 'insensitive' } },
+        ],
+      }),
+    };
     const [items, total] = await Promise.all([
       this.prisma.user.findMany({
         where,

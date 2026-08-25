@@ -2132,7 +2132,7 @@ model AuditLog {
 model EmailLog {
   id              String      @id @default(uuid())
   batchId         String // group emails từ cùng 1 lần gửi
-  recipientUserId String
+  recipientUserId String? // null khi gửi tới email nhập tay (không gắn user nào)
   recipientEmail  String // snapshot tại thời điểm gửi (phòng user đổi email sau)
   subject         String
   body            String      @db.Text
@@ -2141,8 +2141,8 @@ model EmailLog {
   sentByAdminId   String
   createdAt       DateTime    @default(now())
 
-  recipient   User @relation("EmailRecipient", fields: [recipientUserId], references: [id], onDelete: Cascade)
-  sentByAdmin User @relation("EmailSender", fields: [sentByAdminId], references: [id], onDelete: Restrict)
+  recipient   User? @relation("EmailRecipient", fields: [recipientUserId], references: [id], onDelete: Cascade)
+  sentByAdmin User  @relation("EmailSender", fields: [sentByAdminId], references: [id], onDelete: Restrict)
 
   @@index([batchId])
   @@index([recipientUserId])
@@ -2151,16 +2151,47 @@ model EmailLog {
   @@index([createdAt])
 }
 
+// Mẫu email tái sử dụng (Welcome, nhắc học, khuyến mãi...). body là HTML từ
+// rich text editor bên admin. Soft delete bằng isDeleted/deletedAt.
+model EmailTemplate {
+  id          String    @id @default(uuid())
+  name        String // tên gợi nhớ, vd "Welcome", "Nhắc học streak"
+  subject     String
+  body        String    @db.Text // HTML từ rich text editor
+  description String?
+  isActive    Boolean   @default(true)
+  createdBy   String? // admin tạo
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  isDeleted   Boolean   @default(false)
+
+  @@index([isActive, isDeleted])
+  @@index([createdAt])
+}
+
+// Kiểu dữ liệu của 1 setting → quyết định widget input bên admin (color picker,
+// image upload, switch...). value vẫn lưu JSON, dataType chỉ là gợi ý hiển thị.
+enum SettingDataType {
+  STRING
+  NUMBER
+  BOOLEAN
+  COLOR
+  IMAGE
+  JSON
+}
+
 model SystemSetting {
-  id          String   @id @default(uuid())
-  key         String   @unique
+  id          String          @id @default(uuid())
+  key         String          @unique
   value       Json
+  dataType    SettingDataType @default(STRING)
   description String?
   category    String? // payment, notification, ui...
-  isPublic    Boolean  @default(false) // có cho client đọc không
+  isPublic    Boolean         @default(false) // có cho client đọc không
   updatedBy   String?
-  updatedAt   DateTime @updatedAt
-  createdAt   DateTime @default(now())
+  updatedAt   DateTime        @updatedAt
+  createdAt   DateTime        @default(now())
 
   @@index([key])
   @@index([category])
@@ -2210,6 +2241,32 @@ model OnboardingSlide {
 
   @@index([isActive, isDeleted])
   @@index([order])
+}
+
+// Tin tức / bài viết hiển thị trên app mobile (mục "Tin tức" ở Home).
+// `content` là HTML (admin soạn bằng Tiptap). Client chỉ thấy bài active,
+// chưa xoá, đã tới thời điểm publish (publishedAt <= now).
+model News {
+  id          String   @id @default(uuid())
+  title       String
+  summary     String   @db.Text // tóm tắt ngắn hiển thị ở danh sách
+  content     String   @db.Text // nội dung HTML (Tiptap)
+  imageUrl    String // ảnh hero
+  category    String // vd: Từ vựng, Luyện thi, Ngữ pháp...
+  author      String
+  isActive    Boolean  @default(true)
+  publishedAt DateTime @default(now())
+  viewCount   Int      @default(0)
+
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([isActive, isDeleted])
+  @@index([category])
+  @@index([publishedAt])
 }
 
 model Announcement {

@@ -194,11 +194,19 @@ export class ExerciseAttemptsService {
         return {
           questionId: ans.questionId,
           type: question.type,
+          content: question.content,
+          translation: question.translation,
           isCorrect: ans.isCorrect,
           autoGraded: !NON_AUTO_TYPES.includes(question.type),
           pointsEarned: ans.pointsEarned,
+          points: question.points,
           selectedOptionIds: ans.selectedOptionIds,
           answerText: ans.answerText,
+          options: question.options.map((o) => ({
+            id: o.id,
+            content: o.content,
+            isCorrect: o.isCorrect,
+          })),
           correctOptionIds: question.options
             .filter((o) => o.isCorrect)
             .map((o) => o.id),
